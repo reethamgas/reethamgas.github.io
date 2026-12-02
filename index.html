@@ -59,7 +59,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hint.warn{color:var(--red)}
 
 .items{display:grid;gap:10px}
-.item{display:grid;gap:8px;grid-template-columns:28px minmax(0,1fr) 36px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:10px}
+.item{display:grid;gap:8px;grid-template-columns:30px minmax(0,1fr) 36px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:10px}
 .item .n{font-weight:700;color:var(--muted);padding-top:9px;text-align:center;font-variant-numeric:tabular-nums}
 .item .body{display:grid;gap:8px;min-width:0}
 .item .nums{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -96,6 +96,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sheet .hd .addr{font-size:14px;line-height:1.38;white-space:pre-line}
 .sheet .hd .email{font-size:14px;margin-top:6px}
 .sheet .hd img{width:84px;height:auto;margin-top:2px}
+.sheet .ttl .opt{font-size:17px;color:#2e3192;margin-top:4px}.pgnext{page-break-before:always;break-before:page;padding-top:36px}
+.twoOpt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.twoOpt input{width:20px;height:20px;margin-top:2px}.twoOpt small{display:block;color:var(--muted);font-weight:500;margin-top:3px}
+.item .n{display:grid;gap:4px;justify-items:center}.mv{border:1px solid var(--line);background:none;border-radius:7px;width:28px;height:26px;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0}.mv:disabled{opacity:.3;cursor:default}
 .sheet .ttl{text-align:center;color:#9a90e2;font-size:26px;font-weight:700;margin:6px 0 18px}
 .sheet .parties{display:flex;justify-content:space-between;gap:24px;font-size:15px}
 .sheet .parties b{font-weight:700}
@@ -244,6 +247,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <label><input type="radio" name="dcat" id="catCom" value="com"><span>Commercial</span></label>
       </div>
       <div style="display:grid;gap:6px"><span class="label">Type of work</span><div class="kits" id="kitSeg" role="group" aria-label="Type of work"></div></div>
+      <label class="twoOpt" id="twoOptWrap" hidden><input type="checkbox" id="twoOpt"><span><b>MS + SS: two estimates in one PDF</b><small id="twoOptText">Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it.</small></span></label>
       <div class="row">
         <div class="field" id="billNoWrap" hidden><label class="label" for="billNo">Invoice No. (optional)</label><input id="billNo" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label class="label" for="docDate">Date</label><input id="docDate" type="date"></div>
@@ -583,11 +587,14 @@ const DEFAULT_KITS=[
   {id:'res-copper',cat:'res',name:'Copper',items:[
     {name:'3/8 INCH COPPER PIPE',unit:'FEET',price:450},{name:'ON/OFF SAFETY NOZZLE VALVES',unit:'Nos',price:1500}]},
   {id:'com-kitchen',cat:'com',name:'Kitchen',items:[
-    {name:'1/2 INCH MS PIPE',unit:'FEET',price:350},{name:'Die Cast Regulator',unit:'Pcs',price:3950},{name:'1/2 inch Ball Valve',unit:'Pcs',price:2900},
+    {name:'1/2 INCH MS PIPE',unit:'FEET',price:350},{name:'1/2 INCH STAINLESS STEEL 304',unit:'FEET',price:650},{name:'Die Cast Regulator',unit:'Pcs',price:3950},{name:'1/2 inch Ball Valve',unit:'Pcs',price:2900},
     {name:'Pressure Gauge',unit:'Pcs',price:1850},{name:'Nc Valves',unit:'Pcs',price:550},{name:'3/8*3/8 Flexible Pipes',unit:'Pcs',price:650},
     {name:"NRV'S",unit:'Nos',price:450},{name:'Manifold Valve',unit:'Pcs',price:750},{name:'FLEXIBLE CY PIGTAILS',unit:'Nos',price:550},
     {name:'Cv Adaptors',unit:'Pcs',price:650},{name:'Manifold',unit:'Pcs',price:1250},{name:'Labour, Transport & Welding Work',unit:'Nos',price:''}]},
   {id:'com-lab',cat:'com',name:'Chemistry Lab',items:[
+    {name:'1/2 INCH MS PIPE',unit:'FEET',price:350},{name:'1/2 INCH STAINLESS STEEL 304',unit:'FEET',price:650},{name:'2 Cylinder Manifold',unit:'Pcs',price:1500},
+    {name:'Manifold Valve',unit:'Pcs',price:750},{name:'Die Cast Regulator',unit:'Pcs',price:3950},{name:"NRV'S",unit:'Nos',price:450},{name:'FLEXIBLE CY PIGTAILS',unit:'Nos',price:650},
+    {name:'Ball Valve',unit:'Pcs',price:2900},{name:'Cv Adaptors',unit:'Pcs',price:650},{name:'Nc Valves',unit:'Pcs',price:625},
     {name:'Copper Pipe',unit:'Nos',price:850},{name:'BASE PLATES',unit:'Nos',price:125},{name:'2 WAY TERMINAL BLOCK',unit:'Nos',price:750},
     {name:'GAS TAPS',unit:'Nos',price:250},{name:'FLEXIBLE PIPES',unit:'Nos',price:330},{name:'BUNSEN BURNER',unit:'Nos',price:850},{name:LAB,unit:'Nos',price:''}]}
 ];
@@ -658,6 +665,11 @@ function amountWords(x){
   x=r2(x); const rs=Math.floor(x); const ps=Math.round((x-rs)*100);
   return intWords(rs)+' Rupees'+(ps?' and '+two(ps)+' Paise':'')+' only';
 }
+const isMS = it => /\bms\b/i.test(String(it.name||'')) && /pipe/i.test(String(it.name||''));
+const isSS = it => /stainless|ss\s*304/i.test(String(it.name||''));
+/* MS + SS: one estimate, two options (2 Dec 2026). Same items, Option 1 leaves out the SS pipe, Option 2 leaves out the MS pipe. */
+const twoOn = d => !!(d.twoOpt && d.type!=='bill' && d.category==='com');
+const optItems = (d,o) => (d.items||[]).filter(it=>o==='ms'?!isSS(it):!isMS(it));
 const lineAmt = it => r2((Number(it.qty)||0)*(Number(it.price)||0));
 const isLabour = it => /labou?r/i.test(String(it.name||''));
 const labourLast = arr => [...arr.filter(it=>!isLabour(it)), ...arr.filter(isLabour)];
@@ -692,7 +704,12 @@ function impPoints(d,items){
   return `<div class="imp"><b class="h">Important Points</b><ol>${pts.map(p=>`<li>${p}</li>`).join('')}</ol></div>`;
 }
 function renderSheet(){
-  const d=cur, isBill=d.type==='bill', word=isBill?'Invoice':'Estimate';
+  if(!twoOn(cur)){ $('sheet').innerHTML=sheetHtml(cur,''); fitPreview(); return; }
+  $('sheet').innerHTML=sheetHtml({...cur,items:optItems(cur,'ms')},'Option 1: MS pipe')+'<div class="pgnext">'+sheetHtml({...cur,items:optItems(cur,'ss')},'Option 2: Stainless steel (SS 304) pipe')+'</div>';
+  fitPreview();
+}
+function sheetHtml(d,opt){
+  const isBill=d.type==='bill', word=isBill?'Invoice':'Estimate';
   const items=usedItems(d.items), s=sums(d), c=d.customer||{};
   const fl=d.floors&&d.floors.length?d.floors:null; let rn=0;
   const row=it=>`<div class="tr"><div>${++rn}</div><div class="nm">${esc(it.name)}</div><div class="c num">${qtyFmt(it.qty)}</div><div class="rt">${esc(String(it.unit||'').trim()||'-')}</div><div class="rt num">${money(it.price)}</div><div class="rt num">${money(lineAmt(it))}</div></div>`;
@@ -700,9 +717,9 @@ function renderSheet(){
     const nm=String(f.name||'').trim()||'Floor';
     return `<div class="fhd">${esc(nm)}</div>${its.map(row).join('')}<div class="tr fst"><div></div><div>${esc(nm)} total</div><div></div><div></div><div></div><div class="rt num">${money(r2(its.reduce((a,it)=>a+lineAmt(it),0)))}</div></div>`; }).join('');
   const num=String(d.number||'').trim();
-  $('sheet').innerHTML=`
+  return `
   <div class="hd"><div><h2>${esc(settings.name)}</h2><div class="addr">${esc(settings.address)}${settings.phone?'\nPhone no.: '+esc(settings.phone):''}</div>${settings.email?`<div class="email">Email: ${esc(settings.email)}</div>`:''}</div><img src="${LOGO}" alt=""></div>
-  <div class="ttl">${word}</div>
+  <div class="ttl">${word}${opt?`<div class="opt">${esc(opt)}</div>`:''}</div>
   <div class="parties">
     <div class="l"><b>${isBill?'Bill To':'Estimate For'}</b><div class="who"><b>${esc(c.name)||'&nbsp;'}</b>${c.address?`<div style="white-space:pre-line;margin-top:8px">${esc(c.address)}</div>`:''}${c.phone?`<div>Contact No.: ${esc(c.phone)}</div>`:''}</div></div>
     <div class="r"><b>${word} Details</b><div style="display:grid;gap:4px">${isBill&&num?`<div>Invoice No.: ${esc(num)}</div>`:''}<div>Date: ${dmy(d.date)}</div></div></div>
@@ -716,7 +733,6 @@ function renderSheet(){
     <div class="l"><div class="wh" style="display:grid;gap:6px"><b>${word} Amount In Words</b><div>${amountWords(s.total)}</div></div>${d.terms&&d.terms.trim()?`<div class="gap"></div><b>Terms And Conditions</b><div class="terms ${d.termsSize||'m'}">${d.terms.trim().split('\n').map(t=>`<div class="tl">${esc(t)}</div>`).join('')}</div>`:''}</div>
     <div class="r"><div><span>Sub Total</span><span class="num">${money(s.sub)}</span></div>${s.disc>0?`<div><span>Discount (${pctFmt(s.pct)}%)</span><span class="num">${money(s.disc)}</span></div>`:''}<div class="t"><span>Total</span><span class="num">${money(s.total)}</span></div>${isBill?`<div><span>Received</span><span class="num">${money(s.rec)}</span></div><div><span>Balance</span><span class="num">${money(s.bal)}</span></div>`:''}${s.disc>0?`<div><span>You Saved</span><span class="num">${money(s.disc)}</span></div>`:''}</div>
   </div>${impPoints(d,items)}`;
-  fitPreview();
 }
 function fitPreview(){
   const box=$('previewBox'), sc=$('sheetScale'); if(!box.clientWidth) return;
@@ -738,8 +754,27 @@ function fillForm(){
   $('received').value=d.received===''||d.received==null||Number(d.received)===0?'':d.received; $('terms').value=d.terms||'';
   $('termsSize').value=d.termsSize||'m';
   $('discPct').value=d.discMode==='pct'?(d.discPct||''):''; $('discAmt').value=d.discMode==='amt'?(d.discAmt||''):'';
+  $('twoOptWrap').hidden=!(d.category==='com'&&!isBill); $('twoOpt').checked=twoOn(d);
   renderKitSeg(); renderItems(); refresh();
 }
+function pipeRow(ss){ // a pipe line from the kit price list
+  const k=kitById(cur.kit), all=[...(k?k.items:[]),...kits.filter(x=>x.cat==='com').flatMap(x=>x.items)];
+  const v=all.find(x=>ss?isSS(x):isMS(x));
+  return {name:v?v.name:(ss?'1/2 INCH STAINLESS STEEL 304':'1/2 INCH MS PIPE'),qty:'',unit:v?.unit||'FEET',price:priceStr(v?v.price:(ss?650:350))};
+}
+$('twoOpt').addEventListener('change',e=>{
+  cur.twoOpt=e.target.checked;
+  if(cur.twoOpt){
+    let m=cur.items.findIndex(isMS), x=cur.items.findIndex(isSS);
+    if(m<0&&x<0){ cur.items.unshift(pipeRow(false),pipeRow(true)); }
+    else if(m<0){ cur.items.splice(x,0,pipeRow(false)); }
+    else if(x<0){ cur.items.splice(m+1,0,pipeRow(true)); }
+    m=cur.items.findIndex(isMS); x=cur.items.findIndex(isSS);
+    const a=cur.items[m], b=cur.items[x];
+    if(!String(b.qty).trim()&&String(a.qty).trim()) b.qty=a.qty; else if(!String(a.qty).trim()&&String(b.qty).trim()) a.qty=b.qty;
+  }
+  renderItems(); markDirty();
+});
 function renderKitSeg(){
   $('kitSeg').innerHTML=kitsOf(cur.category).map(k=>`<button type="button" data-kit="${esc(k.id)}" aria-pressed="${k.id===cur.kit}">${esc(k.name)}</button>`).join('');
 }
@@ -828,7 +863,7 @@ function renderItems(){
 }
 function itemEl(it,i,num){
     const el=document.createElement('div'); el.className='item'; el.dataset.i=i;
-    el.innerHTML=`<div class="n">${num}</div><div class="body">
+    el.innerHTML=`<div class="n">${num}<button class="mv" type="button" data-mv="-1" aria-label="Move item ${num} up" title="Move up">▲</button><button class="mv" type="button" data-mv="1" aria-label="Move item ${num} down" title="Move down">▼</button></div><div class="body">
       <div class="namewrap"><input id="it${i}name" aria-label="Item ${i+1} name" data-k="name" placeholder="Item name" autocomplete="off" value="${esc(it.name)}"><button class="pick" type="button" aria-label="Choose item ${i+1} from list" aria-haspopup="listbox">▼</button><div class="dd" role="listbox" hidden></div></div>
       <div class="nums">
         <label class="field"><small>Qty</small><input id="it${i}qty" data-k="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}"></label>
@@ -848,7 +883,11 @@ function itemEl(it,i,num){
       const q=el.querySelector('[data-k=qty]'); if(!String(row.qty).trim()) q.focus();
     };
     el.querySelectorAll('input').forEach(inp=>{
-      inp.addEventListener('input',()=>{ cur.items[i][inp.dataset.k]=inp.value; out.textContent=money(lineAmt(cur.items[i])); markDirty(); if(inp===nameIn) showDD(inp.value); });
+      inp.addEventListener('input',()=>{ const old=cur.items[i][inp.dataset.k]; cur.items[i][inp.dataset.k]=inp.value;
+        if(inp.dataset.k==='qty'&&twoOn(cur)&&(isMS(cur.items[i])||isSS(cur.items[i]))){
+          const j=cur.items.findIndex((x,k)=>k!==i&&(isMS(cur.items[i])?isSS(x):isMS(x)));
+          if(j>=0&&(!String(cur.items[j].qty).trim()||String(cur.items[j].qty)===String(old))){ cur.items[j].qty=inp.value; const o=$('it'+j+'qty'); if(o){ o.value=inp.value; const ro=o.closest('.item').querySelector('output'); if(ro) ro.textContent=money(lineAmt(cur.items[j])); } }
+        } out.textContent=money(lineAmt(cur.items[i])); markDirty(); if(inp===nameIn) showDD(inp.value); });
     });
     nameIn.addEventListener('focus',()=>{ if(catalogArr.length) showDD(nameIn.value); });
     nameIn.addEventListener('blur',()=>setTimeout(()=>{ if(!el.querySelector('.namewrap').contains(document.activeElement)) hideDD(); },180));
@@ -871,6 +910,13 @@ function itemEl(it,i,num){
     });
     dd.addEventListener('focusout',()=>setTimeout(()=>{ if(!el.querySelector('.namewrap').contains(document.activeElement)) hideDD(); },0));
     el.querySelector('.ratechg button').addEventListener('click',()=>saveRates([cur.items[i]]));
+    const same=k=>!cur.floors||!cur.floors.length||secOf(cur.items[k],cur.floors)===secOf(cur.items[i],cur.floors);
+    el.querySelectorAll('.mv').forEach(b=>{
+      const dir=Number(b.dataset.mv); let j=i+dir; while(j>=0&&j<cur.items.length&&!same(j)) j+=dir;
+      if(j<0||j>=cur.items.length) b.disabled=true;
+      else b.addEventListener('click',()=>{ const t=cur.items[i]; cur.items[i]=cur.items[j]; cur.items[j]=t; renderItems(); markDirty();
+        const nb=$('items').querySelector(`.item[data-i="${j}"] .mv[data-mv="${dir}"]`); (nb&&!nb.disabled?nb:$('items').querySelector(`.item[data-i="${j}"] .mv`))?.focus(); });
+    });
     el.querySelector('.iconbtn').addEventListener('click',()=>{
       const sec=cur.items[i].sec; cur.items.splice(i,1);
       if(cur.floors&&cur.floors.length&&!cur.items.some(x=>secOf(x,cur.floors)===secOf({sec},cur.floors))) cur.items.splice(i,0,{...emptyItem(),sec});
@@ -891,6 +937,8 @@ function refresh(){
     const ae=document.activeElement;
     if(ae!==$('discPct')&&cur.discMode==='amt') $('discPct').value=s.disc>0?pctFmt(s.pct):'';
     if(ae!==$('discAmt')&&cur.discMode==='pct') $('discAmt').value=s.disc>0?s.disc:'';
+    if(twoOn(cur)){ const a=sums({...cur,items:optItems(cur,'ms')}), b=sums({...cur,items:optItems(cur,'ss')}); $('twoOptText').textContent=`Option 1 MS: ${money(a.total)} · Option 2 SS: ${money(b.total)}`; }
+    else $('twoOptText').textContent='Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it.';
     renderSheet(); updateState(); checkBillNo(); updateRateUI(); applyLocks();
     if(cur.floors&&cur.floors.length) $('items').querySelectorAll('.ft').forEach(e=>{ const t=r2(usedItems(cur.items).filter(it=>secOf(it,cur.floors)===e.dataset.sec).reduce((a,it)=>a+lineAmt(it),0)); e.textContent=t>0?money(t):''; });
   });
@@ -961,15 +1009,22 @@ function openDoc(d){
   curId=d.id;
   cur=JSON.parse(JSON.stringify({type:d.type,number:d.number||'',date:d.date,customer:{name:'',phone:'',address:'',...d.customer},
     items:d.items&&d.items.length?d.items:[emptyItem()],discMode:d.discMode||'amt',discPct:d.discPct?String(d.discPct):'',discAmt:d.discAmt?String(d.discAmt):'',
-    category:d.category==='com'?'com':'res',kit:d.kit||'',floors:Array.isArray(d.floors)&&d.floors.length?d.floors:null,received:d.received??'',fullPaid:d.fullPaid!=null?d.fullPaid!==false:r2(d.received||0)>=r2(d.total||0),terms:d.terms??'',termsSize:d.termsSize||(d.type==='bill'?'s':'m')}));
+    twoOpt:!!d.twoOpt,category:d.category==='com'?'com':'res',kit:d.kit||'',floors:Array.isArray(d.floors)&&d.floors.length?d.floors:null,received:d.received??'',fullPaid:d.fullPaid!=null?d.fullPaid!==false:r2(d.received||0)>=r2(d.total||0),terms:d.terms??'',termsSize:d.termsSize||(d.type==='bill'?'s':'m')}));
   cur.items=cur.items.map(it=>({name:it.name??'',qty:String(it.qty??''),unit:it.unit??'',price:String(it.price??''),...(it.sec?{sec:it.sec}:{})}));
   dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0});
 }
 function startNew(type){ curId=null; cur=blank(type); dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0}); }
 $('newEstimate').addEventListener('click',()=>guard(()=>startNew('estimate')));
 $('newBill').addEventListener('click',()=>guard(()=>startNew('bill')));
-$('toBill').addEventListener('click',()=>guard(()=>{
+$('toBill').addEventListener('click',()=>guard(async()=>{
+  let drop=null;
+  if(twoOn(cur)){
+    $('askNo').textContent='Stainless steel';
+    const ms=await ask('This estimate has two options. Make the bill for which pipe?','MS pipe');
+    $('askNo').textContent='Cancel'; drop=ms?isSS:isMS;
+  }
   const src=JSON.parse(JSON.stringify(cur)); curId=null;
+  if(drop){ src.items=src.items.filter(it=>!drop(it)); src.twoOpt=false; }
   cur={...src,type:'bill',number:'',date:today(),received:'',fullPaid:true,terms:settings.termsBill,termsSize:'s'};
   dirty=true; fillForm(); toast('Bill made from the estimate. Check it and press Save.');
 }));
@@ -1036,8 +1091,8 @@ $('newItemAdd').addEventListener('click',async()=>{
 function payload(){
   const fl=cur.floors&&cur.floors.length?cur.floors:null;
   const items=usedItems(cur.items).map(it=>({name:String(it.name).trim(),qty:Number(it.qty)||0,unit:String(it.unit||'').trim(),price:Number(it.price)||0,...(fl?{sec:secOf(it,fl)}:{})}));
-  const s=sums({...cur,items});
-  return {type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
+  const two=twoOn(cur), s=two?sums({...cur,items:items.filter(it=>!isSS(it))}):sums({...cur,items}), s2=two?sums({...cur,items:items.filter(it=>!isMS(it))}):null;
+  return {...(two?{twoOpt:true,totalSS:s2.total}:{}),type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
     customer:{name:cur.customer.name.trim(),phone:cur.customer.phone.trim(),address:cur.customer.address.trim()},
     items,subtotal:s.sub,discMode:cur.discMode,discPct:cur.discMode==='pct'?Number(cur.discPct)||0:0,discAmt:s.disc,total:s.total,
     category:cur.category==='com'?'com':'res',kit:cur.kit||'',kitName:kitById(cur.kit)?.name||'',floors:fl?fl.map(f=>({id:f.id,name:String(f.name||'').trim()||'Floor'})):null,received:s.rec,fullPaid:cur.type==='bill'?cur.fullPaid!==false:true,terms:cur.terms,termsSize:cur.termsSize||'m',updatedAt:Date.now()};
