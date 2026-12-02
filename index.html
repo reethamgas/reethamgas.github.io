@@ -97,6 +97,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sheet .hd .email{font-size:14px;margin-top:6px}
 .sheet .hd img{width:84px;height:auto;margin-top:2px}
 .sheet .ttl .opt{font-size:17px;color:#2e3192;margin-top:4px}.pgnext{page-break-before:always;break-before:page;padding-top:36px}
+.item .pg{justify-self:start;font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px}.item .pg.ms{background:#eef0ff;color:#2e3192}.item .pg.ss{background:#e8f6ee;color:#17693b}
 .twoOpt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.twoOpt input{width:20px;height:20px;margin-top:2px}.twoOpt small{display:block;color:var(--muted);font-weight:500;margin-top:3px}
 .item .n{display:grid;gap:4px;justify-items:center}.mv{border:1px solid var(--line);background:none;border-radius:7px;width:28px;height:26px;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0}.mv:disabled{opacity:.3;cursor:default}
 .sheet .ttl{text-align:center;color:#9a90e2;font-size:26px;font-weight:700;margin:6px 0 18px}
@@ -247,7 +248,7 @@ details.card summary{cursor:pointer;font-weight:600}
         <label><input type="radio" name="dcat" id="catCom" value="com"><span>Commercial</span></label>
       </div>
       <div style="display:grid;gap:6px"><span class="label">Type of work</span><div class="kits" id="kitSeg" role="group" aria-label="Type of work"></div></div>
-      <label class="twoOpt" id="twoOptWrap" hidden><input type="checkbox" id="twoOpt"><span><b>MS + SS: two estimates in one PDF</b><small id="twoOptText">Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it.</small></span></label>
+      <label class="twoOpt" id="twoOptWrap" hidden><input type="checkbox" id="twoOpt"><span><b>MS + SS: two estimates in one PDF</b><small id="twoOptText">Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it. Put MS or SS in an item name to keep it on one page only (MS UNION, SS UNION).</small></span></label>
       <div class="row">
         <div class="field" id="billNoWrap" hidden><label class="label" for="billNo">Invoice No. (optional)</label><input id="billNo" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label class="label" for="docDate">Date</label><input id="docDate" type="date"></div>
@@ -666,10 +667,14 @@ function amountWords(x){
   return intWords(rs)+' Rupees'+(ps?' and '+two(ps)+' Paise':'')+' only';
 }
 const isMS = it => /\bms\b/i.test(String(it.name||'')) && /pipe/i.test(String(it.name||''));
-const isSS = it => /stainless|ss\s*304/i.test(String(it.name||''));
+const isSS = it => /stainless\s*steel\s*304|\bss\s*304|\bss\b.*pipe|stainless.*pipe/i.test(String(it.name||''));
+/* An item with MS in its name goes only on the MS page, SS / STAINLESS only on the SS page (e.g. MS UNION, SS UNION). */
+const msTag = it => /\bms\b/i.test(String(it.name||'')), ssTag = it => /\bss\b|stainless/i.test(String(it.name||''));
+const msOnly = it => msTag(it)&&!ssTag(it), ssOnly = it => ssTag(it)&&!msTag(it);
+const baseName = it => low(String(it.name||'').replace(/stainless\s*steel|stainless|\bss\b|\bms\b|\b304\b|\bpipes?\b/gi,' ').replace(/\s+/g,' '));
 /* MS + SS: one estimate, two options (2 Dec 2026). Same items, Option 1 leaves out the SS pipe, Option 2 leaves out the MS pipe. */
 const twoOn = d => !!(d.twoOpt && d.type!=='bill' && d.category==='com');
-const optItems = (d,o) => (d.items||[]).filter(it=>o==='ms'?!isSS(it):!isMS(it));
+const optItems = (d,o) => (d.items||[]).filter(it=>o==='ms'?!ssOnly(it):!msOnly(it));
 const lineAmt = it => r2((Number(it.qty)||0)*(Number(it.price)||0));
 const isLabour = it => /labou?r/i.test(String(it.name||''));
 const labourLast = arr => [...arr.filter(it=>!isLabour(it)), ...arr.filter(isLabour)];
@@ -870,7 +875,7 @@ function itemEl(it,i,num){
         <label class="field"><small>Unit</small><input id="it${i}unit" data-k="unit" list="unitList" autocomplete="off" value="${esc(it.unit)}"></label>
         <label class="field"><small>Price ₹</small><input id="it${i}price" data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.price)}"></label>
         <div class="amt"><small style="text-align:right">Amount</small><output>${money(lineAmt(it))}</output></div>
-      </div><div class="ratechg" hidden><span></span><button class="btn sm" type="button"></button></div></div>
+      </div><div class="pg" hidden></div><div class="ratechg" hidden><span></span><button class="btn sm" type="button"></button></div></div>
       <button class="iconbtn" type="button" aria-label="Remove item ${i+1}" title="Remove item">×</button>`;
     const out=el.querySelector('output'), nameIn=el.querySelector('[data-k=name]'), dd=el.querySelector('.dd');
     const showDD=q=>{ document.querySelectorAll('.dd').forEach(x=>{ if(x!==dd) x.hidden=true; }); dd.innerHTML=ddHtml(q); dd.hidden=false; };
@@ -884,8 +889,8 @@ function itemEl(it,i,num){
     };
     el.querySelectorAll('input').forEach(inp=>{
       inp.addEventListener('input',()=>{ const old=cur.items[i][inp.dataset.k]; cur.items[i][inp.dataset.k]=inp.value;
-        if(inp.dataset.k==='qty'&&twoOn(cur)&&(isMS(cur.items[i])||isSS(cur.items[i]))){
-          const j=cur.items.findIndex((x,k)=>k!==i&&(isMS(cur.items[i])?isSS(x):isMS(x)));
+        if(inp.dataset.k==='qty'&&twoOn(cur)&&(msOnly(cur.items[i])||ssOnly(cur.items[i]))){
+          const me=cur.items[i], j=cur.items.findIndex((x,k)=>k!==i&&(msOnly(me)?ssOnly(x):msOnly(x))&&baseName(x)===baseName(me));
           if(j>=0&&(!String(cur.items[j].qty).trim()||String(cur.items[j].qty)===String(old))){ cur.items[j].qty=inp.value; const o=$('it'+j+'qty'); if(o){ o.value=inp.value; const ro=o.closest('.item').querySelector('output'); if(ro) ro.textContent=money(lineAmt(cur.items[j])); } }
         } out.textContent=money(lineAmt(cur.items[i])); markDirty(); if(inp===nameIn) showDD(inp.value); });
     });
@@ -937,8 +942,10 @@ function refresh(){
     const ae=document.activeElement;
     if(ae!==$('discPct')&&cur.discMode==='amt') $('discPct').value=s.disc>0?pctFmt(s.pct):'';
     if(ae!==$('discAmt')&&cur.discMode==='pct') $('discAmt').value=s.disc>0?s.disc:'';
-    if(twoOn(cur)){ const a=sums({...cur,items:optItems(cur,'ms')}), b=sums({...cur,items:optItems(cur,'ss')}); $('twoOptText').textContent=`Option 1 MS: ${money(a.total)} · Option 2 SS: ${money(b.total)}`; }
-    else $('twoOptText').textContent='Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it.';
+    $('items').querySelectorAll('.item').forEach(el=>{ const it=cur.items[el.dataset.i], b=el.querySelector('.pg'); if(!it||!b) return;
+      const t=!twoOn(cur)?'':msOnly(it)?'MS page only':ssOnly(it)?'SS page only':''; b.hidden=!t; b.textContent=t; b.className='pg '+(msOnly(it)?'ms':'ss'); });
+    if(twoOn(cur)){ const a=sums({...cur,items:optItems(cur,'ms')}), b=sums({...cur,items:optItems(cur,'ss')}); $('twoOptText').textContent=`Option 1 MS: ${money(a.total)} · Option 2 SS: ${money(b.total)}. Items with MS or SS in the name go on one page only.`; }
+    else $('twoOptText').textContent='Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it. Put MS or SS in an item name to keep it on one page only (MS UNION, SS UNION).';
     renderSheet(); updateState(); checkBillNo(); updateRateUI(); applyLocks();
     if(cur.floors&&cur.floors.length) $('items').querySelectorAll('.ft').forEach(e=>{ const t=r2(usedItems(cur.items).filter(it=>secOf(it,cur.floors)===e.dataset.sec).reduce((a,it)=>a+lineAmt(it),0)); e.textContent=t>0?money(t):''; });
   });
@@ -1021,7 +1028,7 @@ $('toBill').addEventListener('click',()=>guard(async()=>{
   if(twoOn(cur)){
     $('askNo').textContent='Stainless steel';
     const ms=await ask('This estimate has two options. Make the bill for which pipe?','MS pipe');
-    $('askNo').textContent='Cancel'; drop=ms?isSS:isMS;
+    $('askNo').textContent='Cancel'; drop=ms?ssOnly:msOnly;
   }
   const src=JSON.parse(JSON.stringify(cur)); curId=null;
   if(drop){ src.items=src.items.filter(it=>!drop(it)); src.twoOpt=false; }
@@ -1091,7 +1098,7 @@ $('newItemAdd').addEventListener('click',async()=>{
 function payload(){
   const fl=cur.floors&&cur.floors.length?cur.floors:null;
   const items=usedItems(cur.items).map(it=>({name:String(it.name).trim(),qty:Number(it.qty)||0,unit:String(it.unit||'').trim(),price:Number(it.price)||0,...(fl?{sec:secOf(it,fl)}:{})}));
-  const two=twoOn(cur), s=two?sums({...cur,items:items.filter(it=>!isSS(it))}):sums({...cur,items}), s2=two?sums({...cur,items:items.filter(it=>!isMS(it))}):null;
+  const two=twoOn(cur), s=two?sums({...cur,items:items.filter(it=>!ssOnly(it))}):sums({...cur,items}), s2=two?sums({...cur,items:items.filter(it=>!msOnly(it))}):null;
   return {...(two?{twoOpt:true,totalSS:s2.total}:{}),type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
     customer:{name:cur.customer.name.trim(),phone:cur.customer.phone.trim(),address:cur.customer.address.trim()},
     items,subtotal:s.sub,discMode:cur.discMode,discPct:cur.discMode==='pct'?Number(cur.discPct)||0:0,discAmt:s.disc,total:s.total,
@@ -1296,7 +1303,9 @@ $('waBtn').addEventListener('click',async()=>{
     const s=sums(cur);
     const msg=`Dear ${cur.customer.name.trim()},\nPlease find your ${word.toLowerCase()}${isBill&&cur.number?' no. '+cur.number:''} dated ${dmy(cur.date)} from ${settings.name}.\nTotal: ${money(s.total)}${isBill&&s.bal>0?'\nBalance due: '+money(s.bal):''}\n\nThank you.\n${settings.name}${settings.phone?'\n'+settings.phone:''}`;
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{ await navigator.share({files:[file],text:msg}); return; }catch(e){ if(e&&e.name==='AbortError') return; }
+      // Files only: on Android, WhatsApp sent the PDF twice when text was shared with it (2 Dec 2026). The message goes to the clipboard instead.
+      let copied=false; try{ await navigator.clipboard.writeText(msg); copied=true; }catch(e){}
+      try{ await navigator.share({files:[file]}); if(copied) toast('PDF sent to WhatsApp. The message is copied, paste it if you want.'); return; }catch(e){ if(e&&e.name==='AbortError') return; }
     }
     if(downloads){ try{ await downloads.save({filename,data:blob}); }catch(e){ if(e&&e.code==='declined'){ toast('Download cancelled.'); return; } } }
     $('waLink').href='https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(msg);
