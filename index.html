@@ -272,7 +272,7 @@ details.card summary{cursor:pointer;font-weight:600}
       <datalist id="unitList"><option value="FEET"><option value="Nos"><option value="Pcs"><option value="Mtr"><option value="Set"><option value="Kg"><option value="Job"></datalist>
       <div class="rateAll" id="rateAll" hidden><span id="rateAllText"></span><button class="btn sm primary" id="rateAllBtn" type="button">Save all as new rates</button></div>
       <div><button class="btn" id="addItem" type="button">+ Add item</button></div>
-      <p class="hint">Only items with a quantity go on the PDF. <span class="adminTip">Change a rate and you can save it as the new rate for next time.</span><span class="staffTip">Rates are set by the owner in the website admin. Use Discount for a lower price.</span> Tap ▾ to pick any other item.</p>
+      <p class="hint">Only items with a quantity go on the PDF. <span class="adminTip">Change a rate and you can save it as the new rate for next time.</span><span class="staffTip">Usual rates come from the website admin. You can change any rate here; it changes only this one.</span> Tap ▾ to pick any other item.</p>
     </section>
 
     <section class="card">
@@ -956,7 +956,8 @@ function applyLocks(){
   document.body.classList.toggle('noadmin',!adm);
   $('adminLock').hidden=adm;
   $('terms').readOnly=!adm; $('termsSize').disabled=!adm; $('termsLock').hidden=adm;
-  cur.items.forEach((it,i)=>{ const p=$('items').querySelector(`.item[data-i="${i}"] [data-k=price]`); if(p){ const lk=!adm&&stdRate(it.name)!=null; p.readOnly=lk; p.title=lk?'Only the admin can change this rate':''; } });
+  // prices are never locked: anyone can change a rate on this quotation/bill (3 Dec)
+  cur.items.forEach((it,i)=>{ const p=$('items').querySelector(`.item[data-i="${i}"] [data-k=price]`); if(p){ p.readOnly=false; p.title=''; } });
   if(!adm){ $('rateAll').hidden=true; $('items').querySelectorAll('.ratechg').forEach(b=>b.hidden=true); }
 }
 function updateState(){
