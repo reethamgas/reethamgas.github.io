@@ -190,6 +190,17 @@ body:not(.noadmin) .staffTip{display:none}
 .fsec .ft{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .addfloor{border:1px dashed var(--brand);background:none;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;color:var(--fg)}
 .sheet .fhd{background:#eeedfe;color:#3c3489;font-weight:700;padding:7px 6px;margin-top:6px}
+.sheet .cmp .tr{grid-template-columns:32px minmax(0,1fr) 62px 88px 104px 88px 104px}
+.sheet .cmp .gh{display:grid;grid-template-columns:minmax(0,1fr) 192px 192px;font-weight:700;text-align:center}
+.sheet .cmp .gh>div{padding:7px 6px}.sheet .gh .cu,.sheet .cfacts .cu{background:#fbeadd;color:#8a4413}.sheet .gh .st,.sheet .cfacts .st{background:#e4e8f8;color:#2e3192}
+.sheet .cmp .nm small{display:block;font-weight:500;font-size:12.5px;color:#444}
+.sheet.cs{padding-top:24px;padding-bottom:16px}.sheet.cs .hd h2{margin-bottom:5px}.sheet.cs .hd .addr{font-size:13px;line-height:1.3}.sheet.cs .hd .email{font-size:13px;margin-top:3px}.sheet.cs .hd img{width:74px}.sheet.cs .ttl{font-size:23px;margin:2px 0 10px}.sheet.cs .ttl .opt{font-size:16px;margin-top:2px}.sheet.cs .parties{font-size:14px}.sheet.cs .parties .l{gap:6px}.sheet.cs .parties .r{gap:6px}
+.sheet.cs .tbl{margin-top:12px;font-size:14px}.sheet.cs .tr>div,.sheet.cs .th>div{padding:6px}.sheet.cs .low{margin-top:12px}.sheet.cs .low .l{gap:3px}.sheet.cs .cdiff~.low .l,.sheet.cs .cfacts~.low .l{flex:1 1 100%}.sheet.cs .low .l .terms.m,.sheet.cs .low .l .terms.l{font-size:13px;line-height:16px}.sheet.cs .low .gap{height:2px}.sheet.cs .low .r>div{padding:4px 6px}.sheet.cs .fhd{padding:4px 6px;margin-top:3px}.sheet.cs .pgnext{padding-top:24px}
+.sheet.cs .imp{margin-top:12px;padding:8px 12px 9px;font-size:12.5px;line-height:16px}.sheet.cs .imp b.h{margin-bottom:3px}
+.sheet .cdiff{margin-top:10px;border:2px solid #2e3192;border-radius:6px;padding:7px 14px;font-size:16.5px;font-weight:700;color:#2e3192;text-align:center}
+.sheet .cfacts{margin-top:10px;font-size:13px;border:1px solid #cfcfcf}
+.sheet .cfacts>div{display:grid;grid-template-columns:190px 1fr 1fr;border-top:1px solid #cfcfcf}.sheet .cfacts>div:first-child{border-top:0;font-weight:700}
+.sheet .cfacts>div>span{padding:5px 10px}.sheet .cfacts>div>span:first-child{font-weight:700}
 .sheet .tr.fst{font-weight:700;border-top:1px dashed #b5b5b5}
 .html2pdf__overlay{width:794px!important;right:auto!important}
 .html2pdf__container{left:0!important;right:auto!important;margin:0!important;width:794px!important}
@@ -249,6 +260,11 @@ details.card summary{cursor:pointer;font-weight:600}
       </div>
       <div style="display:grid;gap:6px"><span class="label">Type of work</span><div class="kits" id="kitSeg" role="group" aria-label="Type of work"></div></div>
       <label class="twoOpt" id="twoOptWrap" hidden><input type="checkbox" id="twoOpt"><span><b>MS + SS: two estimates in one PDF</b><small id="twoOptText">Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it. Put MS or SS in an item name to keep it on one page only (MS UNION, SS UNION).</small></span></label>
+      <label class="twoOpt" id="cmpWrap" hidden><input type="checkbox" id="cmpOpt"><span><b>Copper vs Steel: compare on one page</b><small id="cmpText"></small></span></label>
+      <div class="row" id="cmpRates" hidden>
+        <div class="field"><label class="label" for="cmpPipe" id="cmpPipeL"></label><input id="cmpPipe" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label class="label" for="cmpValve" id="cmpValveL"></label><input id="cmpValve" type="number" inputmode="decimal" min="0" step="any"></div>
+      </div>
       <div class="row">
         <div class="field" id="billNoWrap" hidden><label class="label" for="billNo">Invoice No. (optional)</label><input id="billNo" inputmode="numeric" autocomplete="off"></div>
         <div class="field"><label class="label" for="docDate">Date</label><input id="docDate" type="date"></div>
@@ -533,7 +549,7 @@ details.card summary{cursor:pointer;font-weight:600}
 const LOGO = document.querySelector('.brandline img').src;
 const BILL_TERMS = `TERMS & CONDITIONS
 
-1. Guarantee: 20 years guarantee applies to the SS 304 gas pipeline only. The pipeline has a minimum expected service life of 40 years under normal operating conditions.
+1. Guarantee: 20 years guarantee applies to the SS 304 gas pipeline only. The pipeline has a minimum expected service life of 50 years under normal operating conditions.
 
 2. Fire Test: Customer shall provide the LPG cylinder along with its regulator for conducting the required fire and leakage test after installation.
 
@@ -675,6 +691,25 @@ const baseName = it => low(String(it.name||'').replace(/stainless\s*steel|stainl
 /* MS + SS: one estimate, two options (2 Dec 2026). Same items, Option 1 leaves out the SS pipe, Option 2 leaves out the MS pipe. */
 const twoOn = d => !!(d.twoOpt && d.type!=='bill' && d.category==='com');
 const optItems = (d,o) => (d.items||[]).filter(it=>o==='ms'?!ssOnly(it):!msOnly(it));
+/* Copper vs Steel on one page (23 Dec 2026), residential estimates. The items are typed once for one pipe; the other pipe
+   takes the same quantities with its own pipe and valve rate (cmpPipe / cmpValve, empty = usual rate). */
+const isCu = it => /copper/i.test(String(it.name||'')), isStP = it => /stainless|\bss\b/i.test(String(it.name||'')) && !isCu(it);
+const isNV = it => /nozzle\s*valve/i.test(String(it.name||''));
+const cmpOn = d => !!(d.cmpOpt && d.type!=='bill' && d.category!=='com');
+const cmpBase = d => (d.items||[]).some(isStP) ? 'steel' : (d.items||[]).some(isCu)||d.kit==='res-copper' ? 'copper' : 'steel';
+function cmpKit(side){
+  const k=side==='copper'?'res-copper':'res-steel', its=(kitById(k)||DEFAULT_KITS.find(x=>x.id===k)).items;
+  const p=its.find(side==='copper'?isCu:isStP), v=its.find(isNV);
+  return {name:p?p.name:(side==='copper'?'3/8 INCH COPPER PIPE':'1/2 INCH STAINLESS STEEL 304'),pipe:p&&p.price!==''?p.price:(side==='copper'?450:850),valve:v&&v.price!==''?v.price:(side==='copper'?1500:1750)};
+}
+const cmpRate = (d,k,o) => String(d[k]??'').trim()!=='' ? d[k] : o;
+function cmpItems(d,side){ // the item rows as this pipe; null = this row belongs only to the other pipe
+  const base=cmpBase(d), its=d.items||[];
+  if(side===base) return its.map(it=>(side==='steel'?isCu(it):isStP(it))?null:it);
+  const o=cmpKit(side), own=side==='copper'?isCu:isStP, has=its.some(own);
+  return its.map(it=>(side==='copper'?isStP(it):isCu(it))?(has?null:{...it,name:o.name,price:cmpRate(d,'cmpPipe',o.pipe)}):isNV(it)?{...it,price:cmpRate(d,'cmpValve',o.valve)}:it);
+}
+const cmpSums = (d,side) => sums({...d,items:cmpItems(d,side).filter(Boolean)});
 const lineAmt = it => r2((Number(it.qty)||0)*(Number(it.price)||0));
 const isLabour = it => /labou?r/i.test(String(it.name||''));
 const labourLast = arr => [...arr.filter(it=>!isLabour(it)), ...arr.filter(isLabour)];
@@ -697,21 +732,56 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clea
 function setSync(msg,warn){ const s=$('sync'); s.textContent=msg; s.classList.toggle('warn',!!warn); s.hidden=!msg; }
 
 /* ---------- the sheet ---------- */
+function cmpHtml(d){
+  const cu=cmpItems(d,'copper'), st=cmpItems(d,'steel'), a=cmpSums(d,'copper'), b=cmpSums(d,'steel');
+  const fl=d.floors&&d.floors.length?d.floors:null;
+  let rows=(d.items||[]).map((it,i)=>({it,cu:cu[i],st:st[i]})).filter(x=>Number(x.it.qty)>0);
+  rows=[...rows.filter(x=>!isLabour(x.it)),...rows.filter(x=>isLabour(x.it))];
+  let n=0; const c2=x=>x?`<div class="rt num">${money(x.price)}</div><div class="rt num">${money(lineAmt(x))}</div>`:'<div class="rt">-</div><div class="rt">-</div>';
+  const row=x=>{ const pipe=x.cu&&x.st&&low(x.cu.name)!==low(x.st.name);
+    return `<div class="tr"><div>${++n}</div><div class="nm">${pipe?`Gas pipe${x.it.unit?' ('+esc(x.it.unit)+')':''}<small>Copper: ${esc(x.cu.name)}</small><small>Steel: ${esc(x.st.name)}</small>`:esc(x.it.name)}</div><div class="c num">${qtyFmt(x.it.qty)}</div>${c2(x.cu)}${c2(x.st)}</div>`; };
+  const body=!fl?rows.map(row).join(''):fl.map(f=>{ const r=rows.filter(x=>secOf(x.it,fl)===f.id); return r.length?`<div class="fhd">${esc(String(f.name||'').trim()||'Floor')}</div>${r.map(row).join('')}`:''; }).join('');
+  const tot=(t,x,y,c)=>`<div class="tr ${c||''}"><div></div><div>${t}</div><div></div><div></div><div class="rt num">${x}</div><div></div><div class="rt num">${y}</div></div>`;
+  const diff=r2(Math.abs(b.total-a.total));
+  return `<div class="tbl cmp"><div class="gh"><div></div><div class="cu">COPPER</div><div class="st">STEEL (SS 304)</div></div>
+    <div class="tr th"><div>#</div><div>Item name</div><div class="c">Qty</div><div class="rt">Rate</div><div class="rt">Amount</div><div class="rt">Rate</div><div class="rt">Amount</div></div>${body}
+    ${a.disc>0||b.disc>0?tot('Sub Total',money(a.sub),money(b.sub),'tot')+tot('Discount','- '+money(a.disc),'- '+money(b.disc)):''}${tot('Total',money(a.total),money(b.total),'tot')}</div>
+  <div class="cdiff">${diff?`Difference: ${b.total>a.total?'steel':'copper'} is ${money(diff)} more`:'Both cost the same'}</div>
+  <div class="cfacts"><div><span></span><span class="cu">Copper</span><span class="st">Steel (SS 304)</span></div>
+    <div><span>Pipe</span><span>Good product, insulated pipe</span><span>Stainless steel 304 pipe</span></div>
+    <div><span>Pipe life</span><span>Maximum 5 years</span><span>50 years in normal use</span></div>
+    <div><span>Guarantee after installation</span><span>No warranty, no guarantee</span><span>20 years guarantee on the pipeline</span></div></div>`;
+}
 function impPoints(d,items){
   if(d.type==='bill'||d.category==='com') return '';
   const copper=d.kit==='res-copper'||items.some(it=>/copper/i.test(it.name));
   const pipe=items.find(it=>/copper|ss\s*304|stainless|pipe/i.test(it.name)), valve=items.find(it=>/valve/i.test(it.name));
   const rs=n=>'&#8377;'+Number(n).toLocaleString('en-IN');
   const tag={foot:rs(pipe&&pipe.price||(copper?450:850)),valve:rs(valve&&valve.price||(copper?1500:1750)),valves:valve&&Number(valve.qty)>0?qtyFmt(valve.qty):'2'};
-  const pts=String((copper?settings.impCopper:settings.impSteel)||'').split('\n').map(t=>t.trim()).filter(Boolean)
+  if(d.cmp){ const x=n=>rs(n), P=(side,t)=>(cmpItems(d,side).find(it=>it&&t(it))||{}).price, k=cmpKit('copper'), z=cmpKit('steel');
+    tag.foot=`copper ${x(P('copper',isCu)||k.pipe)}, steel ${x(P('steel',isStP)||z.pipe)}`; tag.valve=`copper ${x(P('copper',isNV)||k.valve)}, steel ${x(P('steel',isNV)||z.valve)}`;
+    tag.valves=(v=>v>0?qtyFmt(v):'2')(items.filter(isNV).reduce((n,it)=>n+Number(it.qty),0)); }
+  const pts=String((copper&&!d.cmp?settings.impCopper:settings.impSteel)||'').split('\n').map(t=>t.trim()).filter(Boolean)
     .map(t=>esc(t).replace(/\{(foot|valve|valves)\}/g,(m,k)=>tag[k]));
   if(!pts.length) return '';
   return `<div class="imp"><b class="h">Important Points</b><ol>${pts.map(p=>`<li>${p}</li>`).join('')}</ol></div>`;
 }
+/* Every estimate and bill fits its page (23 Dec 2026): normal size first, then tighter spacing, then a slightly smaller print.
+   A long list that would get too small to read keeps its normal size and uses a second page. */
+const A4R=297/210; let sheetW=794;
+function fitSheet(){
+  const el=$('sheet');
+  const fits=(w,cs)=>{ sheetW=w; el.style.width=w+'px'; el.classList.toggle('cs',cs); const h=el.offsetHeight, n=el.querySelector('.pgnext'), t=n?n.offsetTop-el.offsetTop:0; return (n?Math.max(t,h-t):h)<=Math.floor(w*A4R)-3; };
+  if(!el.offsetHeight||fits(794,false)||fits(794,true)) return;
+  let lo=794, hi=1070; if(!fits(hi,true)){ fits(794,true); return; }
+  while(hi-lo>6){ const m=Math.round((lo+hi)/2); if(fits(m,true)) hi=m; else lo=m; }
+  fits(hi,true);
+}
 function renderSheet(){
-  if(!twoOn(cur)){ $('sheet').innerHTML=sheetHtml(cur,''); fitPreview(); return; }
+  if(cmpOn(cur)){ $('sheet').innerHTML=sheetHtml({...cur,cmp:true},'Copper vs Steel'); fitSheet(); fitPreview(); return; }
+  if(!twoOn(cur)){ $('sheet').innerHTML=sheetHtml(cur,''); fitSheet(); fitPreview(); return; }
   $('sheet').innerHTML=sheetHtml({...cur,items:optItems(cur,'ms')},'Option 1: MS pipe')+'<div class="pgnext">'+sheetHtml({...cur,items:optItems(cur,'ss')},'Option 2: Stainless steel (SS 304) pipe')+'</div>';
-  fitPreview();
+  fitSheet(); fitPreview();
 }
 function sheetHtml(d,opt){
   const isBill=d.type==='bill', word=isBill?'Invoice':'Estimate';
@@ -728,21 +798,21 @@ function sheetHtml(d,opt){
   <div class="parties">
     <div class="l"><b>${isBill?'Bill To':'Estimate For'}</b><div class="who"><b>${esc(c.name)||'&nbsp;'}</b>${c.address?`<div style="white-space:pre-line;margin-top:8px">${esc(c.address)}</div>`:''}${c.phone?`<div>Contact No.: ${esc(c.phone)}</div>`:''}</div></div>
     <div class="r"><b>${word} Details</b><div style="display:grid;gap:4px">${isBill&&num?`<div>Invoice No.: ${esc(num)}</div>`:''}<div>Date: ${dmy(d.date)}</div></div></div>
-  </div>
+  </div>${d.cmp?cmpHtml(d):`
   <div class="tbl">
     <div class="tr th"><div>#</div><div>Item name</div><div class="c">Quantity</div><div class="rt">Unit</div><div class="rt">Price/ Unit</div><div class="rt">Amount</div></div>
     ${rows}
     <div class="tr tot"><div></div><div>Total</div><div class="c num">${qtyFmt(qtyOf(d))}</div><div></div><div></div><div class="rt num">${money(s.sub)}</div></div>
-  </div>
+  </div>`}
   <div class="low">
-    <div class="l"><div class="wh" style="display:grid;gap:6px"><b>${word} Amount In Words</b><div>${amountWords(s.total)}</div></div>${d.terms&&d.terms.trim()?`<div class="gap"></div><b>Terms And Conditions</b><div class="terms ${d.termsSize||'m'}">${d.terms.trim().split('\n').map(t=>`<div class="tl">${esc(t)}</div>`).join('')}</div>`:''}</div>
-    <div class="r"><div><span>Sub Total</span><span class="num">${money(s.sub)}</span></div>${s.disc>0?`<div><span>Discount (${pctFmt(s.pct)}%)</span><span class="num">${money(s.disc)}</span></div>`:''}<div class="t"><span>Total</span><span class="num">${money(s.total)}</span></div>${isBill?`<div><span>Received</span><span class="num">${money(s.rec)}</span></div><div><span>Balance</span><span class="num">${money(s.bal)}</span></div>`:''}${s.disc>0?`<div><span>You Saved</span><span class="num">${money(s.disc)}</span></div>`:''}</div>
+    <div class="l">${d.cmp?'':`<div class="wh" style="display:grid;gap:6px"><b>${word} Amount In Words</b><div>${amountWords(s.total)}</div></div>`}${d.terms&&d.terms.trim()?`<div class="gap"></div><b>Terms And Conditions</b><div class="terms ${d.termsSize||'m'}">${d.terms.trim().split('\n').map(t=>`<div class="tl">${esc(t)}</div>`).join('')}</div>`:''}</div>
+    ${d.cmp?'':`<div class="r"><div><span>Sub Total</span><span class="num">${money(s.sub)}</span></div>${s.disc>0?`<div><span>Discount (${pctFmt(s.pct)}%)</span><span class="num">${money(s.disc)}</span></div>`:''}<div class="t"><span>Total</span><span class="num">${money(s.total)}</span></div>${isBill?`<div><span>Received</span><span class="num">${money(s.rec)}</span></div><div><span>Balance</span><span class="num">${money(s.bal)}</span></div>`:''}${s.disc>0?`<div><span>You Saved</span><span class="num">${money(s.disc)}</span></div>`:''}</div>`}
   </div>${impPoints(d,items)}`;
 }
 function fitPreview(){
   const box=$('previewBox'), sc=$('sheetScale'); if(!box.clientWidth) return;
-  const s=Math.min(1, box.clientWidth/794);
-  sc.style.transform=`scale(${s})`; box.style.height=Math.max(1123,$('sheet').offsetHeight)*s+'px';
+  const s=Math.min(1, box.clientWidth/sheetW);
+  sc.style.transform=`scale(${s})`; box.style.height=Math.max(sheetW*A4R,$('sheet').offsetHeight)*s+'px';
 }
 new ResizeObserver(()=>fitPreview()).observe($('previewBox'));
 
@@ -760,8 +830,16 @@ function fillForm(){
   $('termsSize').value=d.termsSize||'m';
   $('discPct').value=d.discMode==='pct'?(d.discPct||''):''; $('discAmt').value=d.discMode==='amt'?(d.discAmt||''):'';
   $('twoOptWrap').hidden=!(d.category==='com'&&!isBill); $('twoOpt').checked=twoOn(d);
-  renderKitSeg(); renderItems(); refresh();
+  fillCmp(); renderKitSeg(); renderItems(); refresh();
 }
+function fillCmp(){
+  const on=cmpOn(cur), other=cmpBase(cur)==='steel'?'copper':'steel', o=cmpKit(other), W=other==='copper'?'Copper':'Steel';
+  $('cmpWrap').hidden=cur.category==='com'||cur.type==='bill'; $('cmpOpt').checked=on; $('cmpRates').hidden=!on;
+  $('cmpPipeL').textContent=W+' pipe rate ₹ per foot'; $('cmpValveL').textContent=W+' valve rate ₹ each';
+  $('cmpPipe').value=cmpRate(cur,'cmpPipe',o.pipe); $('cmpValve').value=cmpRate(cur,'cmpValve',o.valve);
+}
+$('cmpOpt').addEventListener('change',e=>{ cur.cmpOpt=e.target.checked; cur.cmpPipe=cur.cmpValve=''; fillCmp(); markDirty(); });
+['cmpPipe','cmpValve'].forEach(k=>$(k).addEventListener('input',e=>{ cur[k]=e.target.value; markDirty(); }));
 function pipeRow(ss){ // a pipe line from the kit price list
   const k=kitById(cur.kit), all=[...(k?k.items:[]),...kits.filter(x=>x.cat==='com').flatMap(x=>x.items)];
   const v=all.find(x=>ss?isSS(x):isMS(x));
@@ -789,7 +867,7 @@ async function pickKit(id){
     const ok=await ask(`Load the ${catName(k.cat)} · ${k.name} items? The items and quantities you typed will be replaced.`,'Replace');
     if(!ok){ fillForm(); return; }
   }
-  cur.category=k.cat; applyKit(cur,k);
+  cur.category=k.cat; applyKit(cur,k); cur.cmpPipe=cur.cmpValve='';
   lastCat=k.cat; lastKit[k.cat]=k.id;
   try{ localStorage.setItem('rbm-cat',k.cat); localStorage.setItem('rbm-kit',JSON.stringify(lastKit)); }catch(e){}
   if(curId) dirty=true;
@@ -944,6 +1022,10 @@ function refresh(){
     if(ae!==$('discAmt')&&cur.discMode==='pct') $('discAmt').value=s.disc>0?s.disc:'';
     $('items').querySelectorAll('.item').forEach(el=>{ const it=cur.items[el.dataset.i], b=el.querySelector('.pg'); if(!it||!b) return;
       const t=!twoOn(cur)?'':msOnly(it)?'MS page only':ssOnly(it)?'SS page only':''; b.hidden=!t; b.textContent=t; b.className='pg '+(msOnly(it)?'ms':'ss'); });
+    if(cmpOn(cur)){ const a=cmpSums(cur,'copper'), b=cmpSums(cur,'steel'), w=cmpBase(cur)==='steel'?'copper':'steel'; $('cmpText').textContent=`Copper: ${money(a.total)} · Steel: ${money(b.total)} · Difference: ${money(Math.abs(b.total-a.total))}. Type the ${w} rates below.`;
+      const o=cmpKit(w); if(document.activeElement!==$('cmpPipe')&&!String(cur.cmpPipe??'').trim()) $('cmpPipe').value=o.pipe; if(document.activeElement!==$('cmpValve')&&!String(cur.cmpValve??'').trim()) $('cmpValve').value=o.valve;
+      $('cmpPipeL').textContent=(w==='copper'?'Copper':'Steel')+' pipe rate ₹ per foot'; $('cmpValveL').textContent=(w==='copper'?'Copper':'Steel')+' valve rate ₹ each'; }
+    else $('cmpText').textContent='Same items and feet, both prices side by side, with the difference. Type the feet once.';
     if(twoOn(cur)){ const a=sums({...cur,items:optItems(cur,'ms')}), b=sums({...cur,items:optItems(cur,'ss')}); $('twoOptText').textContent=`Option 1 MS: ${money(a.total)} · Option 2 SS: ${money(b.total)}. Items with MS or SS in the name go on one page only.`; }
     else $('twoOptText').textContent='Page 1 = MS pipe, page 2 = stainless steel. Type the feet once, both pipes get it. Put MS or SS in an item name to keep it on one page only (MS UNION, SS UNION).';
     renderSheet(); updateState(); checkBillNo(); updateRateUI(); applyLocks();
@@ -1017,7 +1099,7 @@ function openDoc(d){
   curId=d.id;
   cur=JSON.parse(JSON.stringify({type:d.type,number:d.number||'',date:d.date,customer:{name:'',phone:'',address:'',...d.customer},
     items:d.items&&d.items.length?d.items:[emptyItem()],discMode:d.discMode||'amt',discPct:d.discPct?String(d.discPct):'',discAmt:d.discAmt?String(d.discAmt):'',
-    twoOpt:!!d.twoOpt,category:d.category==='com'?'com':'res',kit:d.kit||'',floors:Array.isArray(d.floors)&&d.floors.length?d.floors:null,received:d.received??'',fullPaid:d.fullPaid!=null?d.fullPaid!==false:r2(d.received||0)>=r2(d.total||0),terms:d.terms??'',termsSize:d.termsSize||(d.type==='bill'?'s':'m')}));
+    twoOpt:!!d.twoOpt,cmpOpt:!!d.cmpOpt,cmpPipe:d.cmpPipe??'',cmpValve:d.cmpValve??'',category:d.category==='com'?'com':'res',kit:d.kit||'',floors:Array.isArray(d.floors)&&d.floors.length?d.floors:null,received:d.received??'',fullPaid:d.fullPaid!=null?d.fullPaid!==false:r2(d.received||0)>=r2(d.total||0),terms:String(d.terms??'').replace(/service life of 40 years/g,'service life of 50 years'),termsSize:d.termsSize||(d.type==='bill'?'s':'m')}));
   cur.items=cur.items.map(it=>({name:it.name??'',qty:String(it.qty??''),unit:it.unit??'',price:String(it.price??''),...(it.sec?{sec:it.sec}:{})}));
   dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0});
 }
@@ -1031,7 +1113,15 @@ $('toBill').addEventListener('click',()=>guard(async()=>{
     const ms=await ask('This estimate has two options. Make the bill for which pipe?','MS pipe');
     $('askNo').textContent='Cancel'; drop=ms?ssOnly:msOnly;
   }
+  let side='';
+  if(cmpOn(cur)){
+    $('askNo').textContent='Steel';
+    side=await ask('This estimate compares copper and steel. Make the bill for which pipe?','Copper')?'copper':'steel';
+    $('askNo').textContent='Cancel';
+  }
   const src=JSON.parse(JSON.stringify(cur)); curId=null;
+  if(side){ src.items=cmpItems(src,side).filter(Boolean).map(it=>({...it,price:String(it.price)})); if(!src.floors&&(src.kit==='res-copper'||src.kit==='res-steel')) src.kit='res-'+side; }
+  src.cmpOpt=false; src.cmpPipe=src.cmpValve='';
   if(drop){ src.items=src.items.filter(it=>!drop(it)); src.twoOpt=false; }
   cur={...src,type:'bill',number:'',date:today(),received:'',fullPaid:true,terms:settings.termsBill,termsSize:'s'};
   dirty=true; fillForm(); toast('Bill made from the estimate. Check it and press Save.');
@@ -1100,7 +1190,8 @@ function payload(){
   const fl=cur.floors&&cur.floors.length?cur.floors:null;
   const items=usedItems(cur.items).map(it=>({name:String(it.name).trim(),qty:Number(it.qty)||0,unit:String(it.unit||'').trim(),price:Number(it.price)||0,...(fl?{sec:secOf(it,fl)}:{})}));
   const two=twoOn(cur), s=two?sums({...cur,items:items.filter(it=>!ssOnly(it))}):sums({...cur,items}), s2=two?sums({...cur,items:items.filter(it=>!msOnly(it))}):null;
-  return {...(two?{twoOpt:true,totalSS:s2.total}:{}),type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
+  const cm=cmpOn(cur), ck=cm?cmpKit(cmpBase(cur)==='steel'?'copper':'steel'):null;
+  return {...(two?{twoOpt:true,totalSS:s2.total}:{}),...(cm?{cmpOpt:true,cmpPipe:Number(cmpRate(cur,'cmpPipe',ck.pipe))||0,cmpValve:Number(cmpRate(cur,'cmpValve',ck.valve))||0,totalCopper:cmpSums(cur,'copper').total,totalSteel:cmpSums(cur,'steel').total}:{}),type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
     customer:{name:cur.customer.name.trim(),phone:cur.customer.phone.trim(),address:cur.customer.address.trim()},
     items,subtotal:s.sub,discMode:cur.discMode,discPct:cur.discMode==='pct'?Number(cur.discPct)||0:0,discAmt:s.disc,total:s.total,
     category:cur.category==='com'?'com':'res',kit:cur.kit||'',kitName:kitById(cur.kit)?.name||'',floors:fl?fl.map(f=>({id:f.id,name:String(f.name||'').trim()||'Floor'})):null,received:s.rec,fullPaid:cur.type==='bill'?cur.fullPaid!==false:true,terms:cur.terms,termsSize:cur.termsSize||'m',updatedAt:Date.now()};
@@ -1127,14 +1218,21 @@ async function save(){
 }
 $('saveBtn').addEventListener('click',save);
 async function makePdf(){
-  renderSheet();
   await document.fonts.ready;
-  return await html2pdf().set({
-    margin:0, image:{type:'jpeg',quality:0.96},
-    html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:794,scrollX:0,scrollY:0},
-    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-    pagebreak:{mode:['css','legacy'],avoid:['.tr','.tl','.low .r','.wh','.fhd']}
-  }).from($('sheet')).outputPdf('blob');
+  renderSheet();
+  const k=sheetW/794, a4={unit:'mm',format:'a4',orientation:'portrait'};
+  const shot=await html2pdf().set({
+    margin:0, html2canvas:{scale:2,backgroundColor:'#ffffff',width:sheetW,windowWidth:sheetW,scrollX:0,scrollY:0},
+    jsPDF:{unit:'mm',format:[210*k,297*k],orientation:'portrait'},
+    pagebreak:{mode:['css','legacy'],avoid:['.cfacts','.cdiff','.gh','.tr','.tl','.low .r','.wh','.fhd','.imp']}
+  }).from($('sheet')).toCanvas().get('canvas');
+  // cut to whole A4 pages, so a stray border line can never make an empty extra page
+  const ph=Math.floor(shot.width*A4R), n=Math.max(1,Math.ceil((shot.height-12)/ph));
+  const page=document.createElement('canvas'); page.width=shot.width; page.height=ph*n;
+  const g=page.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,page.width,page.height); g.drawImage(shot,0,0);
+  const pdf=await html2pdf().set({margin:0,image:{type:'jpeg',quality:0.96},jsPDF:a4}).from(page,'canvas').toPdf().get('pdf');
+  pdf.setDisplayMode('fullpage','continuous'); // open showing the whole page, not zoomed to the window width
+  return pdf.output('blob');
 }
 window.__makePdf = makePdf;
 $('pdfBtn').addEventListener('click',async()=>{
@@ -1302,7 +1400,7 @@ $('waBtn').addEventListener('click',async()=>{
     const filename=word+'_'+nm+'_'+dmy(cur.date)+'.pdf';
     const file=new File([blob],filename,{type:'application/pdf'});
     const s=sums(cur);
-    const msg=`Dear ${cur.customer.name.trim()},\nPlease find your ${word.toLowerCase()}${isBill&&cur.number?' no. '+cur.number:''} dated ${dmy(cur.date)} from ${settings.name}.\nTotal: ${money(s.total)}${isBill&&s.bal>0?'\nBalance due: '+money(s.bal):''}\n\nThank you.\n${settings.name}${settings.phone?'\n'+settings.phone:''}`;
+    const msg=`Dear ${cur.customer.name.trim()},\nPlease find your ${word.toLowerCase()}${isBill&&cur.number?' no. '+cur.number:''} dated ${dmy(cur.date)} from ${settings.name}.\n${cmpOn(cur)?`Copper total: ${money(cmpSums(cur,'copper').total)}\nSteel total: ${money(cmpSums(cur,'steel').total)}`:`Total: ${money(s.total)}`}${isBill&&s.bal>0?'\nBalance due: '+money(s.bal):''}\n\nThank you.\n${settings.name}${settings.phone?'\n'+settings.phone:''}`;
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       // Files only: on Android, WhatsApp sent the PDF twice when text was shared with it (2 Dec 2026). The message goes to the clipboard instead.
       let copied=false; try{ await navigator.clipboard.writeText(msg); copied=true; }catch(e){}
