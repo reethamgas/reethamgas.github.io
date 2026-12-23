@@ -224,6 +224,8 @@ body:not(.noadmin) .staffTip{display:none}
 .doc .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .doc .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .del{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
+@media(max-width:560px){.doc{grid-template-columns:minmax(0,1fr)}.doc .right{justify-content:flex-start}.doc .amt{margin-right:auto}}
+.del.paid{border-color:#86c79b;color:#166534;font-weight:600}
 .del.arm{border-color:var(--red);color:var(--red);font-weight:600}
 .empty{padding:28px 12px;text-align:center;color:var(--muted)}
 details.card summary{cursor:pointer;font-weight:600}
@@ -308,8 +310,8 @@ details.card summary{cursor:pointer;font-weight:600}
 
     <section class="card" id="payCard" hidden>
       <div class="label">Payment</div>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="fullPaid" style="width:20px;height:20px" checked>Full payment received</label>
-      <p class="hint" id="fullPaidHint">Untick if the customer paid only an advance, then type what they paid.</p>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer"><input type="checkbox" id="fullPaid" style="width:20px;height:20px">Full payment received</label>
+      <p class="hint" id="fullPaidHint">Leave unticked until the money comes. If they paid an advance, type it below. When all is paid, tick this or tap Mark paid in Saved.</p>
       <div class="row">
         <div class="field"><label class="label" for="received">Received (₹)</label><input id="received" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
         <div class="field"><span class="label">Balance</span><div id="balance" style="padding:9px 0;font-weight:700;font-variant-numeric:tabular-nums">₹ 0.00</div></div>
@@ -415,6 +417,7 @@ details.card summary{cursor:pointer;font-weight:600}
 </div></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="modalText">
   <div id="modalText" style="font-weight:600">You have changes that are not saved.</div>
+  <p class="hint" style="font-size:14px;margin:0"><b>Save</b> keeps it. <b>Don't save</b> removes those changes and goes on. <b>Cancel</b> stays here.</p>
   <div class="acts"><button class="btn ghost" id="mCancel">Cancel</button><button class="btn" id="mDiscard">Don't save</button><button class="btn primary" id="mSave">Save</button></div>
 </div></div>
 
@@ -725,7 +728,7 @@ function sums(d){ const sub=subOf(d), disc=discOf(d,sub), total=r2(sub-disc), re
   return {sub, disc, pct: sub?disc/sub*100:0, total, rec, bal:r2(total-rec)}; }
 function blank(type){
   return {type, number:'', date:today(), customer:{name:'',phone:'',address:''},
-    category:lastCat, discMode:'amt', discPct:'', discAmt:'', received:'', fullPaid:true, terms: type==='bill'?settings.termsBill:settings.termsEstimate, termsSize: type==='bill'?'s':'m'};
+    category:lastCat, discMode:'amt', discPct:'', discAmt:'', received:'', fullPaid:false, terms: type==='bill'?settings.termsBill:settings.termsEstimate, termsSize: type==='bill'?'s':'m'};
 }
 const _blank=blank; blank=function(type){ return applyKit(_blank(type),kitFor(lastCat)); };
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,3500); }
@@ -1089,11 +1092,15 @@ $('addItem').addEventListener('click',()=>{
 /* ---------- unsaved-changes guard ---------- */
 function guard(action){
   if(!dirty) return action();
+  const c=cur.customer||{}, blankDoc=!curId&&![c.name,c.phone,c.address].some(v=>String(v||'').trim())&&!cur.items.some(it=>Number(it.qty)>0);
+  if(blankDoc) return action(); // only a type was tapped, nothing typed: nothing to lose
+  const w=cur.type==='bill'?'bill':'estimate', who=String(c.name||'').trim();
+  $('modalText').textContent=(curId?`You changed the ${w}`:`You started a new ${w}`)+(who?` for ${who}`:' with no customer name')+' and did not save it.';
   const m=$('modal'); m.hidden=false; $('mSave').disabled=!db; (db?$('mSave'):$('mDiscard')).focus();
   const close=()=>{ m.hidden=true; $('mCancel').onclick=$('mDiscard').onclick=$('mSave').onclick=null; };
   $('mCancel').onclick=close;
   $('mDiscard').onclick=()=>{ close(); action(); };
-  $('mSave').onclick=async()=>{ close(); if(await save()) action(); };
+  $('mSave').onclick=async()=>{ close(); if(await save()) action(); else showView('edit'); }; // could not save: show what is missing instead of leaving the list as it was
 }
 function openDoc(d){
   curId=d.id;
@@ -1123,12 +1130,12 @@ $('toBill').addEventListener('click',()=>guard(async()=>{
   if(side){ src.items=cmpItems(src,side).filter(Boolean).map(it=>({...it,price:String(it.price)})); if(!src.floors&&(src.kit==='res-copper'||src.kit==='res-steel')) src.kit='res-'+side; }
   src.cmpOpt=false; src.cmpPipe=src.cmpValve='';
   if(drop){ src.items=src.items.filter(it=>!drop(it)); src.twoOpt=false; }
-  cur={...src,type:'bill',number:'',date:today(),received:'',fullPaid:true,terms:settings.termsBill,termsSize:'s'};
+  cur={...src,type:'bill',number:'',date:today(),received:'',fullPaid:false,terms:settings.termsBill,termsSize:'s'};
   dirty=true; fillForm(); toast('Bill made from the estimate. Check it and press Save.');
 }));
 $('copyDoc').addEventListener('click',()=>guard(()=>{
   const src=JSON.parse(JSON.stringify(cur)); curId=null;
-  cur={...src,number:'',date:today(),received:'',fullPaid:true};
+  cur={...src,number:'',date:today(),received:'',fullPaid:false};
   dirty=true; fillForm(); toast('Copied as a new '+(cur.type==='bill'?'bill':'estimate')+'.');
 }));
 
@@ -1309,9 +1316,19 @@ function renderSaved(){
     const n=(d.items||[]).length;
     const el=document.createElement('div'); el.className='doc';
     el.innerHTML=`<button class="open" type="button"><span class="line1"><span class="pill ${d.type==='bill'?'bill':'est'}">${d.type==='bill'?'Bill'+(d.number?' '+esc(d.number):''):'Estimate'}</span>${due>0?`<span class="pill due">Due ${money(due)}</span>`:''}<span class="who">${esc(d.customer?.name||'No name')}</span></span><span class="meta">${catName(d.category)}${(kitById(d.kit)?.name||d.kitName)?' · '+esc(kitById(d.kit)?.name||d.kitName):''} · ${dmy(d.date)} · ${n} item${n===1?'':'s'}${d.discAmt>0?' · discount '+money(d.discAmt):''}</span></button>
-      <div class="right"><span class="amt">${money(d.total||0)}</span><button class="del" type="button">Delete</button></div>`;
+      <div class="right"><span class="amt">${money(d.total||0)}</span>${due>0?'<button class="del paid" type="button">Mark paid</button>':''}<button class="del rm" type="button">Delete</button></div>`;
     el.querySelector('.open').addEventListener('click',()=>guard(()=>openDoc(d)));
-    const del=el.querySelector('.del');
+    const pd=el.querySelector('.paid');
+    if(pd) pd.addEventListener('click',async()=>{
+      if(!pd.classList.contains('arm')){ pd.classList.add('arm'); pd.textContent='Tap again: all paid'; setTimeout(()=>{pd.classList.remove('arm');pd.textContent='Mark paid';},4000); return; }
+      pd.disabled=true;
+      try{
+        await db.doc('docs/'+d.id).update({received:r2(d.total||0),fullPaid:true});
+        if(curId===d.id&&!dirty){ cur.fullPaid=true; cur.received=r2(d.total||0); fillForm(); }
+        toast(`${d.customer?.name||'Bill'}: full payment saved.`);
+      }catch(e){ pd.disabled=false; toast('Could not save. Check the internet and try again.'); }
+    });
+    const del=el.querySelector('.rm');
     del.addEventListener('click',async()=>{
       if(!del.classList.contains('arm')){ del.classList.add('arm'); del.textContent='Tap again to delete'; setTimeout(()=>{del.classList.remove('arm');del.textContent='Delete';},4000); return; }
       try{ await db.doc('docs/'+d.id).delete(); if(curId===d.id){ curId=null; dirty=true; updateState(); } toast('Deleted.'); }
