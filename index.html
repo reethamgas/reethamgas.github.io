@@ -234,6 +234,49 @@ details.card summary{cursor:pointer;font-weight:600}
 .modal{position:fixed;inset:0;background:rgba(10,12,30,.45);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .box{background:var(--surface);border-radius:12px;padding:18px;max-width:380px;width:100%;display:grid;gap:14px}
 .modal .box .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* ---------- phone form (30 Dec 2026): short item rows, jump buttons, one-line bottom bar ---------- */
+.mini,.jump,.barTot{display:none}
+.qstep{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.qstep button{border:0;background:var(--brand-soft);width:40px;min-height:44px;font-size:21px;font-weight:700;cursor:pointer;color:var(--fg);padding:0;touch-action:manipulation}
+.qstep input{width:52px;border:0;background:none;text-align:center;font-size:16px;font-weight:700;min-width:0;padding:0;appearance:textfield;-moz-appearance:textfield}
+.qstep input::-webkit-inner-spin-button,.lamt input::-webkit-inner-spin-button{appearance:none;margin:0}
+.lamt{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:0 10px;font-weight:700}
+.lamt input{width:96px;border:0;background:none;font-size:16px;font-weight:700;min-height:44px;text-align:right;min-width:0;padding:0;appearance:textfield;-moz-appearance:textfield}
+.fillCount{font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;font-size:13px}
+.sheetBox{background:var(--surface);border-radius:14px;width:100%;max-width:520px;max-height:min(86dvh,760px);display:flex;flex-direction:column;overflow:hidden}
+.sheetBox .hdr{padding:16px 16px 10px;display:grid;gap:4px}.sheetBox .hdr b{font-size:17px}
+.sheetBox .hdr input{margin-top:6px;width:100%;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px;font-size:16px}
+.sheetBox .rows{overflow:auto;padding:0 16px;flex:1 1 auto;overscroll-behavior:contain}
+.sheetBox .ftr{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;border-top:1px solid var(--line)}.sheetBox .ftr .primary{flex:1;white-space:normal}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}
+.prow .t{flex:1;min-width:0;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.prow .t small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.prow.bad .t small{color:var(--red);font-weight:600}.prow.on .t{color:var(--ok)}
+.sheetBox .grp{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 0 2px}
+details.terms summary{cursor:pointer;font-weight:600;padding:2px 0}details.terms[open] summary{margin-bottom:10px}
+@media (max-width:640px){
+  .formCol input,.formCol select,.formCol textarea,.filters input,.modal input{font-size:16px!important}
+  body{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));padding-bottom:100px}
+  .card{padding:14px 12px}.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row.one{grid-template-columns:minmax(0,1fr)}
+  .top{padding-block:10px 8px}.brandline p{display:none}.brandline img{width:32px;height:32px}.brandline h1{font-size:16px}.top{flex-wrap:nowrap}.tabs button{padding:7px 10px}
+  .jump{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:sticky;top:0;z-index:15;background:var(--bg);padding:6px 0}
+  .jump button{border:1px solid var(--line);background:var(--surface);border-radius:9px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer;padding:0 4px}
+  .formCol .card,.previewCol{scroll-margin-top:58px}
+  .items{gap:0}.item{padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+  .item .mini{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0}
+  .item .mini .t{all:unset;flex:1;min-width:0;cursor:pointer;min-height:44px;display:grid;align-content:center;font-weight:600;font-size:14.5px;line-height:1.22;overflow-wrap:anywhere;color:var(--muted)}
+  .item .mini .t:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+  .item .mini .t small{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;margin-top:2px}
+  .item.has .mini .t{color:var(--fg)}.item.has .mini .t small{color:var(--ok);font-weight:600}.item.has.noprice .mini .t small{color:var(--red)}
+  .item.has .qstep,.item.has .lamt{border-color:var(--ok)}
+  .item:not(.open)>.n,.item:not(.open)>.body,.item:not(.open)>.iconbtn{display:none}
+  .item.open{background:var(--brand-soft);border-radius:10px;padding:10px 8px;margin:6px 0;border-bottom:0}
+  .item.open .nums{grid-template-columns:repeat(2,minmax(0,1fr))}.item.open .mv{width:36px;height:34px}
+  .addRow .btn{flex:1}.hideP{display:none!important}
+  .bar{padding-top:8px}.bar .in{flex-wrap:nowrap;gap:8px}.bar .left{min-width:0;flex:1 1 auto}.bar .state{font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barTot{display:block;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar .acts{gap:6px}.bar .btn{padding:11px 11px;font-size:14.5px}
+  .modal.low{place-items:end center;padding:0}.modal.low .sheetBox{border-radius:16px 16px 0 0;max-height:88dvh}
+}
 @media (prefers-reduced-motion:no-preference){.btn,.chip,.tabs button{transition:background .15s,border-color .15s}}
 </style>
 
@@ -250,6 +293,7 @@ details.card summary{cursor:pointer;font-weight:600}
 <div class="sync" id="sync" aria-live="polite">Loading saved estimates and bills…</div>
 
 <main id="viewEdit" class="wrap">
+  <nav class="jump" aria-label="Go to"><button type="button" data-to="cardCust">Customer</button><button type="button" data-to="cardItems">Items</button><button type="button" data-to="cardTotal">Total</button><button type="button" data-to="cardPdf">See PDF</button></nav>
   <div class="formCol" style="display:grid;gap:16px;min-width:0">
     <section class="card">
       <div class="seg" role="radiogroup" aria-label="Type">
@@ -274,9 +318,9 @@ details.card summary{cursor:pointer;font-weight:600}
       <p class="hint warn" id="billNoWarn" hidden></p>
     </section>
 
-    <section class="card">
+    <section class="card" id="cardCust">
       <div class="label" id="custLabel">Estimate for</div>
-      <div class="row">
+      <div class="row one">
         <div class="field"><label class="label" for="custName">Customer name</label><input id="custName" list="custList" autocomplete="off" placeholder="MR KAMAL"></div>
         <div class="field"><label class="label" for="custPhone">Phone (optional)</label><input id="custPhone" inputmode="tel" autocomplete="off"></div>
       </div>
@@ -284,16 +328,16 @@ details.card summary{cursor:pointer;font-weight:600}
       <datalist id="custList"></datalist>
     </section>
 
-    <section class="card">
-      <div class="label">Items</div>
+    <section class="card" id="cardItems">
+      <div class="label">Items <span class="fillCount" id="fillCount"></span></div>
       <div class="items" id="items"></div>
       <datalist id="unitList"><option value="FEET"><option value="Nos"><option value="Pcs"><option value="Mtr"><option value="Set"><option value="Kg"><option value="Job"></datalist>
       <div class="rateAll" id="rateAll" hidden><span id="rateAllText"></span><button class="btn sm primary" id="rateAllBtn" type="button">Save all as new rates</button></div>
-      <div><button class="btn" id="addItem" type="button">+ Add item</button></div>
-      <p class="hint">Only items with a quantity go on the PDF. <span class="adminTip">Change a rate and you can save it as the new rate for next time.</span><span class="staffTip">Usual rates come from the website admin. You can change any rate here; it changes only this one.</span> Tap ▾ to pick any other item.</p>
+      <div class="secondary addRow"><button class="btn" id="pickItems" type="button">+ Pick more items</button><button class="btn" id="addItem" type="button">+ New item</button></div>
+      <p class="hint">Only items with a quantity go on the PDF. <span class="hideP"><span class="adminTip">Change a rate and you can save it as the new rate for next time.</span><span class="staffTip">Usual rates come from the website admin. You can change any rate here; it changes only this one.</span> Tap ▾ to pick any other item.</span></p>
     </section>
 
-    <section class="card">
+    <section class="card" id="cardTotal">
       <div class="label">Discount</div>
       <div class="row">
         <div class="field"><label class="label" for="discPct">Discount %</label><input id="discPct" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
@@ -319,8 +363,10 @@ details.card summary{cursor:pointer;font-weight:600}
     </section>
 
     <section class="card">
-      <div class="field"><label class="label" for="terms">Terms and conditions</label><textarea id="terms" rows="3"></textarea><p class="hint" id="termsLock" hidden>Terms and important points are set by the owner in the website admin.</p></div>
+      <details class="terms" id="termsBox" open><summary>Terms and conditions</summary>
+      <div class="field"><label class="label" for="terms">Printed on the PDF</label><textarea id="terms" rows="3"></textarea><p class="hint" id="termsLock" hidden>Terms and important points are set by the owner in the website admin.</p></div>
       <div class="field" style="max-width:220px"><label class="label" for="termsSize">Terms text size on PDF</label><select id="termsSize"><option value="s">Small</option><option value="m">Normal</option><option value="l">Large</option></select></div>
+      </details>
       <div class="secondary">
         <button class="btn ghost" id="newEstimate" type="button">New estimate</button>
         <button class="btn ghost" id="newBill" type="button">New bill</button>
@@ -330,7 +376,7 @@ details.card summary{cursor:pointer;font-weight:600}
     </section>
   </div>
 
-  <div class="previewCol" style="min-width:0;display:grid;gap:8px">
+  <div class="previewCol" id="cardPdf" style="min-width:0;display:grid;gap:8px">
     <div class="label">PDF preview</div>
     <div class="previewBox" id="previewBox"><div class="sheetScale" id="sheetScale"><div class="sheet" id="sheet"></div></div></div>
   </div>
@@ -397,7 +443,7 @@ details.card summary{cursor:pointer;font-weight:600}
 
 <div class="bar" id="bar">
   <div class="in">
-    <span class="state" id="state">New estimate</span>
+    <div class="left"><span class="barTot" id="barTot">₹ 0</span><span class="state" id="state">New estimate</span></div>
     <div class="acts">
       <button class="btn" id="saveBtn" type="button">Save</button>
       <button class="btn wa" id="waBtn" type="button">WhatsApp</button>
@@ -406,6 +452,11 @@ details.card summary{cursor:pointer;font-weight:600}
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal low" id="pickBox" hidden><div class="sheetBox" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="hdr"><b id="pickTitle"></b><span class="hint" id="pickSub"></span><input id="pickSearch" type="search" placeholder="Search items" aria-label="Search items"></div>
+  <div class="rows" id="pickRows"></div>
+  <div class="ftr"><button class="btn" id="pickBack" type="button">Back</button><button class="btn primary" id="pickGo" type="button"></button></div>
+</div></div>
 <div class="modal" id="askBox" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="askText">
   <div id="askText" style="font-weight:600"></div>
   <div class="acts"><button class="btn ghost" id="askNo">Cancel</button><button class="btn primary" id="askYes">OK</button></div>
@@ -949,7 +1000,7 @@ function renderItems(){
 }
 function itemEl(it,i,num){
     const el=document.createElement('div'); el.className='item'; el.dataset.i=i;
-    el.innerHTML=`<div class="n">${num}<button class="mv" type="button" data-mv="-1" aria-label="Move item ${num} up" title="Move up">▲</button><button class="mv" type="button" data-mv="1" aria-label="Move item ${num} down" title="Move down">▼</button></div><div class="body">
+    el.innerHTML=`<div class="mini"><button class="t" type="button" aria-label="Change ${esc(it.name||'item '+num)}"></button>${qtyBox(it)}</div><div class="n">${num}<button class="mv" type="button" data-mv="-1" aria-label="Move item ${num} up" title="Move up">▲</button><button class="mv" type="button" data-mv="1" aria-label="Move item ${num} down" title="Move down">▼</button></div><div class="body">
       <div class="namewrap"><input id="it${i}name" aria-label="Item ${i+1} name" data-k="name" placeholder="Item name" autocomplete="off" value="${esc(it.name)}"><button class="pick" type="button" aria-label="Choose item ${i+1} from list" aria-haspopup="listbox">▼</button><div class="dd" role="listbox" hidden></div></div>
       <div class="nums">
         <label class="field"><small>Qty</small><input id="it${i}qty" data-k="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}"></label>
@@ -958,6 +1009,10 @@ function itemEl(it,i,num){
         <div class="amt"><small style="text-align:right">Amount</small><output>${money(lineAmt(it))}</output></div>
       </div><div class="pg" hidden></div><div class="ratechg" hidden><span></span><button class="btn sm" type="button"></button></div></div>
       <button class="iconbtn" type="button" aria-label="Remove item ${i+1}" title="Remove item">×</button>`;
+    if(!String(it.name).trim()||openRows.has(it)) el.classList.add('open');
+    if(openRows.has(it)||!String(it.name).trim()) openRows.add(it);
+    el.querySelector('.mini .t').addEventListener('click',()=>{ const o=el.classList.toggle('open'); o?openRows.add(it):openRows.delete(it); });
+    wireQty(el.querySelector('.mini'),(q,p)=>{ const set=(k,v)=>{ const f=el.querySelector(`.body [data-k=${k}]`); f.value=v; f.dispatchEvent(new Event('input')); }; if(p!==undefined) set('price',p); set('qty',q); },it);
     const out=el.querySelector('output'), nameIn=el.querySelector('[data-k=name]'), dd=el.querySelector('.dd');
     const showDD=q=>{ document.querySelectorAll('.dd').forEach(x=>{ if(x!==dd) x.hidden=true; }); dd.innerHTML=ddHtml(q); dd.hidden=false; };
     const hideDD=()=>{ dd.hidden=true; };
@@ -968,7 +1023,7 @@ function itemEl(it,i,num){
       out.textContent=money(lineAmt(row)); hideDD(); markDirty();
       const q=el.querySelector('[data-k=qty]'); if(!String(row.qty).trim()) q.focus();
     };
-    el.querySelectorAll('input').forEach(inp=>{
+    el.querySelectorAll('.body input').forEach(inp=>{
       inp.addEventListener('input',()=>{ const old=cur.items[i][inp.dataset.k]; cur.items[i][inp.dataset.k]=inp.value;
         if(inp.dataset.k==='qty'&&twoOn(cur)&&(msOnly(cur.items[i])||ssOnly(cur.items[i]))){
           const me=cur.items[i], j=cur.items.findIndex((x,k)=>k!==i&&(msOnly(me)?ssOnly(x):msOnly(x))&&baseName(x)===baseName(me));
@@ -1004,7 +1059,7 @@ function itemEl(it,i,num){
         const nb=$('items').querySelector(`.item[data-i="${j}"] .mv[data-mv="${dir}"]`); (nb&&!nb.disabled?nb:$('items').querySelector(`.item[data-i="${j}"] .mv`))?.focus(); });
     });
     el.querySelector('.iconbtn').addEventListener('click',()=>{
-      const sec=cur.items[i].sec; cur.items.splice(i,1);
+      const sec=cur.items[i].sec, gone=low(cur.items[i].name); if(gone) (cur.skip=cur.skip||[]).push(gone); cur.items.splice(i,1);
       if(cur.floors&&cur.floors.length&&!cur.items.some(x=>secOf(x,cur.floors)===secOf({sec},cur.floors))) cur.items.splice(i,0,{...emptyItem(),sec});
       if(!cur.items.length) cur.items.push(cur.floors&&cur.floors.length?{...emptyItem(),sec:cur.floors[0].id}:emptyItem());
       renderItems(); markDirty();
@@ -1012,13 +1067,92 @@ function itemEl(it,i,num){
     return el;
 }
 let rafPending=false;
+/* ---------- short rows, pick list and the check before sending (30 Dec 2026) ---------- */
+const openRows=new WeakSet(), phone=()=>matchMedia('(max-width:640px)').matches, filled=it=>Number(it.qty)>0;
+const short=n=>'₹'+r2(n).toLocaleString('en-IN');
+const qtyBox=it=>isLabour(it)
+  ?`<div class="lamt">₹<input type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" data-l aria-label="${esc(it.name)} amount" value="${filled(it)?esc(it.price):''}"></div>`
+  :`<div class="qstep"><button type="button" data-s="-1" aria-label="One less ${esc(it.name)}">−</button><input type="number" inputmode="decimal" min="0" step="any" placeholder="0" data-q aria-label="${esc(it.name)} quantity" value="${esc(it.qty)}"><button type="button" data-s="1" aria-label="One more ${esc(it.name)}">+</button></div>`;
+function wireQty(box,put,it){ // put(qty, price?) ; labour is typed as one amount, quantity 1 by itself
+  const q=box.querySelector('[data-q]'), l=box.querySelector('[data-l]');
+  if(l) l.addEventListener('input',()=>{ const v=l.value.trim(); put(Number(v)>0?(Number(it.qty)>0?String(it.qty):'1'):'',v); });
+  if(q){ q.addEventListener('input',()=>put(q.value)); q.addEventListener('focus',()=>q.select());
+    box.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{ const n=Math.max(0,r2((Number(q.value)||0)+Number(b.dataset.s))); q.value=n?String(n):''; put(q.value); })); }
+}
+function updateMini(){
+  let named=0,n=0;
+  $('items').querySelectorAll('.item').forEach(el=>{ const it=cur.items[el.dataset.i]; if(!it) return; const has=filled(it), np=has&&!(Number(it.price)>0);
+    if(String(it.name).trim()) named++; if(has) n++;
+    el.classList.toggle('has',has); el.classList.toggle('noprice',np);
+    el.querySelector('.mini .t').innerHTML=`${esc(it.name)||'New item'}<small>${np?'No rate typed. Tap to add':has?`${qtyFmt(it.qty)} × ${short(it.price)} = ${short(lineAmt(it))}`:isLabour(it)?'Type the total amount':`${Number(it.price)>0?short(it.price):'No rate'}${it.unit?' / '+esc(it.unit):''}`}</small>`;
+    const q=el.querySelector('.mini [data-q]'), l=el.querySelector('.mini [data-l]'), ae=document.activeElement;
+    if(q&&q!==ae) q.value=it.qty; if(l&&l!==ae) l.value=has?it.price:''; });
+  $('fillCount').textContent=named?`· ${n} of ${cur.items.length} filled`:'';
+}
+/* What may have been forgotten: rows with no quantity, items of this type of work that are not on the form, rows with no rate. */
+function missedItems(){
+  const pipeDone=!twoOn(cur)&&cur.items.some(it=>filled(it)&&(isMS(it)||isSS(it))), otherPipe=it=>pipeDone&&(isMS(it)||isSS(it));
+  const fl=cur.floors&&cur.floors.length?cur.floors:null, floor=it=>fl?(fl.find(f=>f.id===secOf(it,fl))||{}).name||'':'';
+  const blank=cur.items.filter(it=>String(it.name).trim()&&!filled(it)&&!otherPipe(it)).map(it=>({it,note:floor(it)}));
+  const have=new Set([...cur.items.map(it=>low(it.name)),...(cur.skip||[])]), k=kitById(cur.kit);
+  const gone=cur.type==='bill'||fl||!k?[]:k.items.filter(v=>!have.has(low(v.name))&&!otherPipe(v)).map(v=>({it:{name:v.name,qty:'',unit:v.unit||'',price:priceStr(v.price)},add:true}));
+  return {noRate:cur.items.filter(it=>filled(it)&&!(Number(it.price)>0)),list:[...blank,...gone]};
+}
+const itemsSig=()=>JSON.stringify([cur.kit,cur.items.filter(filled).map(it=>[low(it.name),Number(it.qty),Number(it.price)])]);
+let okSig='';
+function addToItems(rows){ // new rows go in before labour
+  let at=cur.items.findIndex(isLabour); if(at<0) at=cur.items.length;
+  rows=rows.map(it=>({name:it.name,qty:String(it.qty),unit:it.unit||'',price:String(it.price??'')}));
+  if(cur.items.length===1&&!String(cur.items[0].name).trim()) cur.items=rows; else cur.items.splice(at,0,...rows);
+}
+function pickSheet({title,sub,groups,search,go}){ // rows with a quantity box; resolves to the chosen rows, or null for Back
+  return new Promise(res=>{
+    const all=groups.flatMap(g=>g.rows.map(x=>({...x,grp:g.name||'',qty:x.it.qty,price:x.it.price}))), box=$('pickRows');
+    $('pickTitle').textContent=title; $('pickSub').textContent=sub; $('pickSearch').hidden=!search; $('pickSearch').value='';
+    const picked=()=>all.filter(x=>Number(x.qty)>0&&Number(x.price)>0&&(x.qty!==x.it.qty||x.price!==x.it.price));
+    const btn=()=>{ $('pickGo').textContent=go(picked().length); };
+    const draw=()=>{ const f=low($('pickSearch').value); box.innerHTML=''; let g=null, n=0;
+      all.filter(x=>!f||low(x.it.name).includes(f)).forEach(x=>{ n++; if(x.grp!==g){ g=x.grp; if(g){ const h=document.createElement('div'); h.className='grp'; h.textContent=g; box.appendChild(h); } }
+        const e=document.createElement('div'), rate=!!x.rate; e.className='prow'+(rate?' bad':'');
+        const line=()=>{ e.classList.toggle('on',!rate&&Number(x.qty)>0); e.querySelector('small').textContent=rate&&!(Number(x.price)>0)?`Quantity ${qtyFmt(x.qty)}, but no rate`:Number(x.qty)>0&&Number(x.price)>0?`${qtyFmt(x.qty)} × ${short(x.price)} = ${short(lineAmt(x))}`:[x.note,isLabour(x.it)?'Type the total amount':Number(x.price)>0?short(x.price)+(x.it.unit?' / '+x.it.unit:''):'No rate yet'].filter(Boolean).join(' · '); };
+        const needRate=rate||(!isLabour(x.it)&&!(Number(x.it.price)>0));
+        e.innerHTML=`<div class="t">${esc(x.it.name)}<small></small></div>${needRate?`<div class="lamt">₹<input type="number" inputmode="decimal" min="0" step="any" placeholder="Rate" data-r aria-label="${esc(x.it.name)} rate" value="${esc(x.price)}"></div>`:''}${rate?'':qtyBox({...x.it,qty:x.qty,price:x.price})}`;
+        const r=e.querySelector('[data-r]'); if(r) r.addEventListener('input',()=>{ x.price=r.value; line(); btn(); });
+        if(!rate) wireQty(e,(q,p)=>{ x.qty=q; if(p!==undefined) x.price=p; line(); btn(); },{get qty(){ return isLabour(x.it)?x.it.qty:x.qty; }});
+        line(); box.appendChild(e); });
+      if(!n) box.innerHTML='<div class="empty">Nothing found. Use + New item to type it.</div>'; btn(); };
+    $('pickSearch').oninput=draw; draw(); box.scrollTop=0; const m=$('pickBox'); m.hidden=false; document.body.style.overflow='hidden'; $('pickGo').focus({preventScroll:true});
+    const done=v=>{ m.hidden=true; document.body.style.overflow=''; document.removeEventListener('keydown',key); $('pickGo').onclick=$('pickBack').onclick=null; res(v); };
+    const key=e=>{ if(e.key==='Escape') done(null); }; document.addEventListener('keydown',key);
+    $('pickGo').onclick=()=>done(picked()); $('pickBack').onclick=()=>done(null);
+  });
+}
+$('pickItems').addEventListener('click',async()=>{
+  const have=new Set(cur.items.map(it=>low(it.name))), k=kitById(cur.kit), seen=new Set();
+  const row=v=>({it:{name:v.name,qty:'',unit:v.unit||'',price:priceStr(v.price)}}), fresh=v=>{ const n=low(v.name); if(!n||have.has(n)||seen.has(n)) return false; seen.add(n); return true; };
+  const a=(k?k.items:[]).filter(fresh).map(row), b=kitsOf(cur.category).flatMap(x=>x.items).filter(fresh).map(row), c=catalogArr.filter(v=>(!v.use||v.use==='both'||v.use===cur.category)&&fresh(v)).map(row);
+  const got=await pickSheet({title:'Pick more items',sub:'Type a quantity for each item you need.',search:true,groups:[{name:k?k.name:'',rows:a},{name:'Other '+catName(cur.category).toLowerCase()+' items',rows:[...b,...c]}],go:n=>n?`Add ${n} item${n===1?'':'s'}`:'Done'});
+  if(!got||!got.length) return; addToItems(got.map(x=>({...x.it,qty:x.qty,price:x.price}))); renderItems(); markDirty(); toast(`${got.length} item${got.length===1?'':'s'} added.`);
+});
+async function checkMissed(word){ // before the PDF or WhatsApp; true = go on
+  if(okSig===itemsSig()||cur.checked===itemsSig()) return true;
+  const {noRate,list}=missedItems(); if(!noRate.length&&!list.length){ okSig=itemsSig(); return true; }
+  const got=await pickSheet({title:'Did you miss anything?',sub:list.length?'Items without a quantity will not be on the PDF. Type a quantity to add one.':'These items have a quantity but no rate, so they count as ₹0.',search:false,
+    groups:[{name:noRate.length?'No rate typed':'',rows:noRate.map(it=>({it,rate:true}))},{name:noRate.length&&list.length?'No quantity':'',rows:list}],go:n=>n?`Add ${n} and ${word}`:`Nothing missed, ${word}`});
+  if(!got) return false;
+  const fresh=[]; got.forEach(x=>{ if(x.add) fresh.push({...x.it,qty:x.qty,price:x.price}); else { x.it.qty=String(x.qty); x.it.price=String(x.price); } });
+  if(fresh.length) addToItems(fresh); if(got.length) renderItems();
+  okSig=itemsSig(); cur.checked=okSig; if(got.length||!curId) dirty=true; refresh(); return true;
+}
+document.querySelector('.jump').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) $(b.dataset.to).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
+if(phone()){ $('termsBox').open=false; $('pdfBtn').textContent='PDF'; }
 function refresh(){
   if(rafPending) return; rafPending=true;
   requestAnimationFrame(()=>{ rafPending=false;
     const s=sums(cur);
     $('tQty').textContent=qtyFmt(qtyOf(cur)); $('tSub').textContent=money(s.sub);
     $('tDisc').textContent=s.disc>0?`${money(s.disc)} (${pctFmt(s.pct)}%)`:money(0);
-    $('tTotal').textContent=money(s.total); $('balance').textContent=money(s.bal);
+    updateMini(); $('barTot').textContent=short(s.total); $('tTotal').textContent=money(s.total); $('balance').textContent=money(s.bal);
     if(cur.type==='bill'&&cur.fullPaid!==false) $('received').value=s.total||'';
     const ae=document.activeElement;
     if(ae!==$('discPct')&&cur.discMode==='amt') $('discPct').value=s.disc>0?pctFmt(s.pct):'';
@@ -1108,9 +1242,10 @@ function openDoc(d){
     items:d.items&&d.items.length?d.items:[emptyItem()],discMode:d.discMode||'amt',discPct:d.discPct?String(d.discPct):'',discAmt:d.discAmt?String(d.discAmt):'',
     twoOpt:!!d.twoOpt,cmpOpt:!!d.cmpOpt,cmpPipe:d.cmpPipe??'',cmpValve:d.cmpValve??'',category:d.category==='com'?'com':'res',kit:d.kit||'',floors:Array.isArray(d.floors)&&d.floors.length?d.floors:null,received:d.received??'',fullPaid:d.fullPaid!=null?d.fullPaid!==false:r2(d.received||0)>=r2(d.total||0),terms:String(d.terms??'').replace(/service life of 40 years/g,'service life of 50 years'),termsSize:d.termsSize||(d.type==='bill'?'s':'m')}));
   cur.items=cur.items.map(it=>({name:it.name??'',qty:String(it.qty??''),unit:it.unit??'',price:String(it.price??''),...(it.sec?{sec:it.sec}:{})}));
+  cur.checked=d.checked||''; okSig='';
   dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0});
 }
-function startNew(type){ curId=null; cur=blank(type); dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0}); }
+function startNew(type){ okSig=''; curId=null; cur=blank(type); dirty=false; fillForm(); showView('edit'); window.scrollTo({top:0}); }
 $('newEstimate').addEventListener('click',()=>guard(()=>startNew('estimate')));
 $('newBill').addEventListener('click',()=>guard(()=>startNew('bill')));
 $('toBill').addEventListener('click',()=>guard(async()=>{
@@ -1201,7 +1336,7 @@ function payload(){
   return {...(two?{twoOpt:true,totalSS:s2.total}:{}),...(cm?{cmpOpt:true,cmpPipe:Number(cmpRate(cur,'cmpPipe',ck.pipe))||0,cmpValve:Number(cmpRate(cur,'cmpValve',ck.valve))||0,totalCopper:cmpSums(cur,'copper').total,totalSteel:cmpSums(cur,'steel').total}:{}),type:cur.type,number:cur.type==='bill'?String(cur.number||'').trim():'',date:cur.date||today(),
     customer:{name:cur.customer.name.trim(),phone:cur.customer.phone.trim(),address:cur.customer.address.trim()},
     items,subtotal:s.sub,discMode:cur.discMode,discPct:cur.discMode==='pct'?Number(cur.discPct)||0:0,discAmt:s.disc,total:s.total,
-    category:cur.category==='com'?'com':'res',kit:cur.kit||'',kitName:kitById(cur.kit)?.name||'',floors:fl?fl.map(f=>({id:f.id,name:String(f.name||'').trim()||'Floor'})):null,received:s.rec,fullPaid:cur.type==='bill'?cur.fullPaid!==false:true,terms:cur.terms,termsSize:cur.termsSize||'m',updatedAt:Date.now()};
+    category:cur.category==='com'?'com':'res',kit:cur.kit||'',kitName:kitById(cur.kit)?.name||'',floors:fl?fl.map(f=>({id:f.id,name:String(f.name||'').trim()||'Floor'})):null,received:s.rec,fullPaid:cur.type==='bill'?cur.fullPaid!==false:true,terms:cur.terms,termsSize:cur.termsSize||'m',...(cur.checked&&cur.checked===itemsSig()?{checked:cur.checked}:{}),updatedAt:Date.now()};
 }
 async function save(){
   if(!db){ toast('Saving is off in this view. Open the link while signed in to claude.ai.'); return false; }
@@ -1246,7 +1381,8 @@ $('pdfBtn').addEventListener('click',async()=>{
   const btn=$('pdfBtn');
   if(!cur.customer.name.trim()){ toast('Add the customer name first.'); $('custName').focus(); return; }
   if(!downloads){ toast('Downloads are not available in this view.'); return; }
-  btn.disabled=true; btn.textContent='Making PDF…';
+  if(!await checkMissed('make PDF')) return;
+  btn.disabled=true; btn.textContent=phone()?'Wait…':'Making PDF…';
   try{
     if(db&&dirty){ const ok=await save(); if(!ok) return; }
     const blob=await makePdf();
@@ -1258,7 +1394,7 @@ $('pdfBtn').addEventListener('click',async()=>{
     if(e&&e.code==='declined') toast('Download cancelled.');
     else if(e&&e.code==='rate_limited') toast('A download box is already open. Finish that one first.');
     else toast('Could not make the PDF. Try again.');
-  }finally{ btn.disabled=false; btn.textContent='Download PDF'; }
+  }finally{ btn.disabled=false; btn.textContent=phone()?'PDF':'Download PDF'; }
 });
 
 /* ---------- saved list ---------- */
@@ -1408,7 +1544,8 @@ $('waBtn').addEventListener('click',async()=>{
   const num=waNumber(cur.customer.phone);
   if(!cur.customer.name.trim()){ toast('Add the customer name first.'); $('custName').focus(); return; }
   if(!num){ toast('Add the customer phone number first.'); $('custPhone').focus(); return; }
-  const btn=$('waBtn'); btn.disabled=true; btn.textContent='Making PDF…';
+  if(!await checkMissed('send')) return;
+  const btn=$('waBtn'); btn.disabled=true; btn.textContent=phone()?'Wait…':'Making PDF…';
   try{
     if(db&&dirty){ const ok=await save(); if(!ok) return; }
     const blob=await makePdf();
