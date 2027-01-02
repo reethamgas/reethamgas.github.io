@@ -234,6 +234,8 @@ details.card summary{cursor:pointer;font-weight:600}
 .modal{position:fixed;inset:0;background:rgba(10,12,30,.45);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .box{background:var(--surface);border-radius:12px;padding:18px;max-width:380px;width:100%;display:grid;gap:14px}
 .modal .box .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pvHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.pvHead .btn{min-height:42px}
+#waBox .btn{width:100%;text-align:center;justify-content:center;min-height:48px;white-space:normal}#waBox .waSt{font-size:14.5px;margin:0;font-weight:600}#waBox .waSt.ok{color:var(--ok)}#waBox a[aria-disabled=true]{opacity:.5;pointer-events:none}#waBox .waOpt{display:grid;gap:5px}#waBox .hint{margin:0;font-size:13.5px}
 /* ---------- phone form (30 Dec 2026): short item rows, jump buttons, one-line bottom bar ---------- */
 .mini,.jump,.barTot{display:none}
 .qstep{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
@@ -377,7 +379,7 @@ details.terms summary{cursor:pointer;font-weight:600;padding:2px 0}details.terms
   </div>
 
   <div class="previewCol" id="cardPdf" style="min-width:0;display:grid;gap:8px">
-    <div class="label">PDF preview</div>
+    <div class="pvHead"><div class="label">PDF preview</div><button class="btn" id="imgBtn" type="button">Copy image</button></div>
     <div class="previewBox" id="previewBox"><div class="sheetScale" id="sheetScale"><div class="sheet" id="sheet"></div></div></div>
   </div>
 </main>
@@ -461,10 +463,12 @@ details.terms summary{cursor:pointer;font-weight:600;padding:2px 0}details.terms
   <div id="askText" style="font-weight:600"></div>
   <div class="acts"><button class="btn ghost" id="askNo">Cancel</button><button class="btn primary" id="askYes">OK</button></div>
 </div></div>
-<div class="modal" id="waBox" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="waTitle">
-  <div id="waTitle" style="font-weight:600">PDF saved. Now send it on WhatsApp</div>
-  <p class="hint" style="font-size:14px">Tap the button to open the customer's chat with the message ready. Then tap 📎 and pick the PDF from your Downloads.</p>
-  <div class="acts"><button class="btn ghost" id="waClose">Close</button><a class="btn wa" id="waLink" target="_blank" rel="noopener" style="text-decoration:none">Open WhatsApp chat</a></div>
+<div class="modal" id="waBox" hidden><div class="box" style="gap:14px" role="dialog" aria-modal="true" aria-labelledby="waTitle">
+  <div id="waTitle" style="font-weight:700;font-size:17px"></div>
+  <p class="waSt" id="waSt" aria-live="polite"></p>
+  <div class="waOpt"><a class="btn wa" id="waLink" target="_blank" rel="noopener" style="text-decoration:none">Open chat</a><p class="hint" id="waHow"></p></div>
+  <div class="waOpt"><button class="btn" id="waPdf" type="button">Send PDF instead</button><p class="hint" id="waPdfHow"></p></div>
+  <button class="btn ghost" id="waClose" type="button">Close</button>
 </div></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="modalText">
   <div id="modalText" style="font-weight:600">You have changes that are not saved.</div>
@@ -1359,15 +1363,24 @@ async function save(){
   }finally{ saving=false; updateState(); }
 }
 $('saveBtn').addEventListener('click',save);
-async function makePdf(){
+async function sheetShot(){
   await document.fonts.ready;
   renderSheet();
-  const k=sheetW/794, a4={unit:'mm',format:'a4',orientation:'portrait'};
-  const shot=await html2pdf().set({
+  const k=sheetW/794;
+  return await html2pdf().set({
     margin:0, html2canvas:{scale:2,backgroundColor:'#ffffff',width:sheetW,windowWidth:sheetW,scrollX:0,scrollY:0},
     jsPDF:{unit:'mm',format:[210*k,297*k],orientation:'portrait'},
     pagebreak:{mode:['css','legacy'],avoid:['.cfacts','.cdiff','.gh','.tr','.tl','.low .r','.wh','.fhd','.imp']}
   }).from($('sheet')).toCanvas().get('canvas');
+}
+/* the same sheet as a picture, to paste in WhatsApp */
+async function makeImage(shot){
+  shot=shot||await sheetShot();
+  return await new Promise((ok,bad)=>shot.toBlob(b=>b?ok(b):bad(new Error('image')),'image/png'));
+}
+async function makePdf(shot){
+  shot=shot||await sheetShot();
+  const a4={unit:'mm',format:'a4',orientation:'portrait'};
   // cut to whole A4 pages, so a stray border line can never make an empty extra page
   const ph=Math.floor(shot.width*A4R), n=Math.max(1,Math.ceil((shot.height-12)/ph));
   const page=document.createElement('canvas'); page.width=shot.width; page.height=ph*n;
@@ -1540,34 +1553,63 @@ $('kitSave').addEventListener('click',async()=>{
 
 /* ---------- WhatsApp ---------- */
 function waNumber(p){ let d=String(p||'').replace(/\D/g,''); if(d.length===11&&d[0]==='0') d=d.slice(1); if(d.length===10) d='91'+d; return d.length>=11&&d.length<=13?d:''; }
-$('waBtn').addEventListener('click',async()=>{
+const onPhone=()=>matchMedia('(pointer:coarse)').matches;
+/* Must be called straight from the tap: phones only allow copying during a tap, so the picture is handed over as a promise. */
+function copyImage(blobPromise){
+  if(!navigator.clipboard||!window.ClipboardItem) return blobPromise.then(()=>{ throw new Error('nocopy'); });
+  return navigator.clipboard.write([new ClipboardItem({'image/png':blobPromise})]);
+}
+async function saveIfNeeded(){ if(db&&dirty&&!await save()) throw new Error('save'); }
+$('imgBtn').addEventListener('click',async()=>{ // no name and no saving needed, like Quick estimate
+  if(!await checkMissed('copy image')) return;
+  if(!cur.items.some(filled)){ toast('Add at least one item first.'); return; }
+  const btn=$('imgBtn'); btn.disabled=true; btn.textContent='Copying…'; let blob=null;
+  const pic=makeImage();
+  try{
+    await copyImage(pic);
+    toast(onPhone()?'Image copied. Open any WhatsApp chat, long-press and tap Paste.':'Image copied. Paste it in WhatsApp with Ctrl+V (Cmd+V on Mac).');
+  }catch(e){
+    blob=await pic.catch(()=>null); // copying may be refused before the picture is ready
+    if(!blob) toast('Could not make the image. Try again.');
+    else{ const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download='Reetham_'+(cur.type==='bill'?'bill':'estimate')+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(u),60000); toast('This browser does not allow copying, so the image was saved on this device.'); }
+  }finally{ btn.disabled=false; btn.textContent='Copy image'; }
+});
+let waJob=null;
+$('waBtn').addEventListener('click',async()=>{ // the chat of the typed number opens; a link cannot carry a file, so the picture is copied ready to paste
   const num=waNumber(cur.customer.phone);
   if(!cur.customer.name.trim()){ toast('Add the customer name first.'); $('custName').focus(); return; }
   if(!num){ toast('Add the customer phone number first.'); $('custPhone').focus(); return; }
   if(!await checkMissed('send')) return;
-  const btn=$('waBtn'); btn.disabled=true; btn.textContent=phone()?'Wait…':'Making PDF…';
-  try{
-    if(db&&dirty){ const ok=await save(); if(!ok) return; }
-    const blob=await makePdf();
-    const isBill=cur.type==='bill', word=isBill?'Invoice':'Estimate';
-    const nm=(cur.customer.name.trim()||'customer').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').slice(0,40);
-    const filename=word+'_'+nm+'_'+dmy(cur.date)+'.pdf';
-    const file=new File([blob],filename,{type:'application/pdf'});
-    const s=sums(cur);
-    const msg=`Dear ${cur.customer.name.trim()},\nPlease find your ${word.toLowerCase()}${isBill&&cur.number?' no. '+cur.number:''} dated ${dmy(cur.date)} from ${settings.name}.\n${cmpOn(cur)?`Copper total: ${money(cmpSums(cur,'copper').total)}\nSteel total: ${money(cmpSums(cur,'steel').total)}`:`Total: ${money(s.total)}`}${isBill&&s.bal>0?'\nBalance due: '+money(s.bal):''}\n\nThank you.\n${settings.name}${settings.phone?'\n'+settings.phone:''}`;
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      // Files only: on Android, WhatsApp sent the PDF twice when text was shared with it (2 Dec 2026). The message goes to the clipboard instead.
-      let copied=false; try{ await navigator.clipboard.writeText(msg); copied=true; }catch(e){}
-      try{ await navigator.share({files:[file]}); if(copied) toast('PDF sent to WhatsApp. The message is copied, paste it if you want.'); return; }catch(e){ if(e&&e.name==='AbortError') return; }
-    }
-    if(downloads){ try{ await downloads.save({filename,data:blob}); }catch(e){ if(e&&e.code==='declined'){ toast('Download cancelled.'); return; } } }
-    $('waLink').href='https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(msg);
-    $('waBox').hidden=false; $('waLink').focus();
-  }catch(e){ toast('Could not make the PDF. Try again.'); }
-  finally{ btn.disabled=false; btn.textContent='WhatsApp'; }
+  const isBill=cur.type==='bill', word=isBill?'Invoice':'Estimate', who=cur.customer.name.trim(), ph=onPhone(), s=sums(cur);
+  const msg=`Dear ${who},\nPlease find your ${word.toLowerCase()}${isBill&&cur.number?' no. '+cur.number:''} dated ${dmy(cur.date)} from ${settings.name}.\n${cmpOn(cur)?`Copper total: ${money(cmpSums(cur,'copper').total)}\nSteel total: ${money(cmpSums(cur,'steel').total)}`:twoOn(cur)?`MS pipe total: ${money(sums({...cur,items:optItems(cur,'ms')}).total)}\nSS pipe total: ${money(sums({...cur,items:optItems(cur,'ss')}).total)}`:`Total: ${money(s.total)}`}${isBill&&s.bal>0?'\nBalance due: '+money(s.bal):''}\n\nThank you.\n${settings.name}${settings.phone?'\n'+settings.phone:''}`;
+  const filename=word+'_'+(who||'customer').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').slice(0,40)+'_'+dmy(cur.date)+'.pdf';
+  const st=(t,ok)=>{ $('waSt').textContent=t; $('waSt').classList.toggle('ok',!!ok); }, link=$('waLink');
+  $('waTitle').textContent=`Send to ${who}, +${num.slice(0,-10)} ${num.slice(-10)}`;
+  link.textContent=`Open ${who}'s chat`; link.href=(ph?'https://api.whatsapp.com/send?phone=':'https://web.whatsapp.com/send?phone=')+num+'&text='+encodeURIComponent(msg); link.setAttribute('aria-disabled','true');
+  $('waHow').textContent=ph?'Then long-press the message box, tap Paste, and send.':'WhatsApp Web opens on this customer. Press Ctrl+V (Cmd+V on Mac) and send.';
+  $('waPdfHow').textContent=ph?'WhatsApp does not let us pick the person for a file, so you choose the chat.':'Downloads the PDF. Then open the chat, tap + and pick it.';
+  st('Copying the image…'); $('waPdf').disabled=true; $('waBox').hidden=false;
+  const job=waJob={filename,ph,pdf:null}, mine=()=>waJob===job; let blob=null;
+  const shot=saveIfNeeded().then(sheetShot), pic=shot.then(makeImage);
+  try{ await copyImage(pic); if(mine()) st('Image copied. Now open the chat and paste it.',true); }
+  catch(e){ let why=''; blob=await pic.catch(x=>{ why=String(x&&x.message); return null; }); if(!mine()) return; if(!blob){ $('waBox').hidden=true; if(why!=='save') toast('Could not make the image. Try again.'); return; } st('This browser did not allow copying the image. Send the PDF instead.'); }
+  if(!mine()) return; link.setAttribute('aria-disabled','false');
+  try{ job.pdf=await makePdf(await shot); if(mine()) $('waPdf').disabled=false; }catch(e){ if(mine()) toast('Could not make the PDF. The image is ready.'); }
 });
-$('waClose').addEventListener('click',()=>$('waBox').hidden=true);
-$('waLink').addEventListener('click',()=>setTimeout(()=>$('waBox').hidden=true,300));
+$('waPdf').addEventListener('click',async()=>{
+  const job=waJob; if(!job||!job.pdf) return;
+  const file=new File([job.pdf],job.filename,{type:'application/pdf'});
+  if(job.ph&&navigator.canShare&&navigator.canShare({files:[file]})){
+    // Files only: on Android, WhatsApp sent the PDF twice when text was shared with it (2 Dec 2026).
+    try{ await navigator.share({files:[file]}); $('waBox').hidden=true; return; }catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  if(!downloads){ toast('Downloads are not available in this view.'); return; }
+  $('waPdf').disabled=true;
+  try{ await downloads.save({filename:job.filename,data:job.pdf}); if(waJob===job){ $('waSt').textContent='PDF downloaded. Open the chat, tap + and pick it.'; $('waSt').classList.add('ok'); } }
+  catch(e){ toast(e&&e.code==='declined'?'Download cancelled.':'Could not save the PDF. Try again.'); }
+  finally{ $('waPdf').disabled=false; }
+});
+$('waClose').addEventListener('click',()=>{ waJob=null; $('waBox').hidden=true; });
 
 /* ---------- start ---------- */
 settings=remoteSettings(settings); kits=remoteKits()||kits;
